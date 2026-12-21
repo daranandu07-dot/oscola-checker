@@ -42,7 +42,7 @@ Each flag has a level:
 
 ## Try it
 
-- Live site: _link added once deployed_
+- **Live site: <https://oscola-checker.netlify.app>**
 - [Sample essay (.docx)](site/samples/sample-essay.docx) with deliberate mistakes. Its pinpoints are illustrative: it's for testing citation format only.
 
 ## Accuracy
