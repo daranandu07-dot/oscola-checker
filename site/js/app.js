@@ -51,6 +51,12 @@
     var el = $("status");
     el.textContent = msg || "";
     el.className = "status" + (isError ? " error" : "");
+    if (isError && msg) emit("oscola:problem", { message: msg });
+  }
+
+  // Lets the helper pet (pet.js) react to what happens on the page.
+  function emit(name, detail) {
+    try { document.dispatchEvent(new CustomEvent(name, { detail: detail })); } catch (e) { /* old browser */ }
   }
 
   // ------------------------------------------------------------ file input
@@ -111,6 +117,12 @@
     state.issues = window.OscolaRules.checkFootnotes(footnotes);
     setStatus("");
     render();
+    var counts = { error: 0, warning: 0, info: 0 };
+    state.issues.forEach(function (i) { counts[i.severity]++; });
+    var first = state.issues.slice().sort(function (a, b) {
+      return ({ error: 0, warning: 1, info: 2 })[a.severity] - ({ error: 0, warning: 1, info: 2 })[b.severity] || a.footnote - b.footnote;
+    })[0] || null;
+    emit("oscola:report", { footnotes: footnotes.length, counts: counts, first: first, source: source });
     $("results").hidden = false;
     $("summary").focus();
   }
@@ -171,6 +183,7 @@
       if (!issues.length && !showClean) return;
 
       var node = tpl.content.firstElementChild.cloneNode(true);
+      node.setAttribute("data-fn", String(fn.number));
       node.querySelector(".fn-num").textContent = fn.label || String(fn.number);
       renderText(node.querySelector(".fn-text"), fn);
       var ul = node.querySelector(".issues");

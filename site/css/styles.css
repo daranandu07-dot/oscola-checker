@@ -336,3 +336,118 @@ textarea {
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; }
 }
+
+/* ---------- Pip the hedgehog helper ---------- */
+.pet {
+  position: fixed;
+  right: 18px;
+  bottom: 14px;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  pointer-events: none;
+}
+.pet > * { pointer-events: auto; }
+
+.pet-body {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
+  line-height: 0;
+  border-radius: 50%;
+  transition: transform .35s ease;
+}
+.pet-body:focus-visible { outline: 3px solid #a9c48f; outline-offset: 2px; }
+.pet-body svg { display: block; overflow: visible; filter: drop-shadow(0 3px 4px rgba(44, 68, 41, .18)); }
+
+.pet-bob { animation: pet-breathe 3.6s ease-in-out infinite; transform-origin: 60px 100px; }
+.pet .eye { animation: pet-blink 5s infinite; transform-origin: center; transform-box: fill-box; }
+.pet-flower { animation: pet-sway 4s ease-in-out infinite; transform-box: fill-box; transform-origin: bottom left; }
+.pet-glass { transition: transform .4s ease; }
+
+.pet .eyes-happy, .pet .brows-worried, .pet .mouth-o { display: none; }
+.pet.happy .eyes-open { display: none; }
+.pet.happy .eyes-happy { display: inline; }
+.pet.worried .brows-worried, .pet.worried .mouth-o { display: inline; }
+.pet.worried .mouth-smile { display: none; }
+
+.pet.hop .pet-body { animation: pet-hop .5s ease; }
+
+.pet-bubble {
+  position: relative;
+  max-width: min(320px, calc(100vw - 40px));
+  margin: 0 18px 10px 0;
+  padding: 12px 34px 12px 16px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: 0 8px 24px rgba(60, 50, 30, .16);
+  font-size: .93rem;
+  line-height: 1.5;
+  opacity: 0;
+  transform: translateY(8px) scale(.96);
+  transform-origin: bottom right;
+  visibility: hidden;
+  transition: opacity .25s, transform .25s, visibility .25s;
+}
+.pet-bubble.show { opacity: 1; transform: none; visibility: visible; }
+.pet-bubble::after {
+  content: "";
+  position: absolute;
+  right: 42px; bottom: -8px;
+  width: 14px; height: 14px;
+  background: var(--card);
+  border-right: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  transform: rotate(45deg);
+}
+.pet.worried .pet-bubble { border-color: #ecc3b8; }
+.pet.happy .pet-bubble { border-color: #c9dcb8; }
+.pet-text { margin: 0; }
+.pet-close {
+  position: absolute; top: 4px; right: 6px;
+  width: 26px; height: 26px;
+  border: 0; border-radius: 50%;
+  background: transparent;
+  color: var(--muted);
+  font-size: 1.2rem; line-height: 1;
+  cursor: pointer;
+}
+.pet-close:hover { background: var(--sage-soft); color: var(--ink); }
+.pet-action {
+  margin-top: 8px;
+  font: inherit; font-size: .88rem; font-weight: 600;
+  padding: 5px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--moss);
+  background: var(--moss);
+  color: #fbf9ef;
+  cursor: pointer;
+}
+.pet-action:hover { background: var(--moss-deep); }
+
+/* tucked away: only a peek of Pip at the corner */
+.pet.tucked .pet-bubble { display: none; }
+.pet.tucked .pet-body { transform: translateY(46px) scale(.8); opacity: .85; }
+.pet.tucked .pet-body:hover, .pet.tucked .pet-body:focus-visible { transform: translateY(30px) scale(.85); }
+
+/* card flash when Pip points at a footnote */
+.footnote.flash { animation: card-flash 1.6s ease; }
+
+@keyframes pet-breathe { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(1.02, .985); } }
+@keyframes pet-blink { 0%, 94%, 100% { transform: scaleY(1); } 96% { transform: scaleY(.1); } }
+@keyframes pet-sway { 0%, 100% { transform: translate(74px, 18px) rotate(-6deg); } 50% { transform: translate(74px, 18px) rotate(6deg); } }
+@keyframes pet-hop { 0%, 100% { transform: translateY(0); } 40% { transform: translateY(-10px); } 70% { transform: translateY(1px); } }
+@keyframes card-flash { 0% { box-shadow: 0 0 0 0 rgba(232, 165, 180, .0); } 25% { box-shadow: 0 0 0 6px rgba(232, 165, 180, .55); } 100% { box-shadow: var(--shadow); } }
+
+@media (max-width: 560px) {
+  .pet { right: 8px; bottom: 6px; }
+  .pet-body svg { width: 72px; height: 66px; }
+  .pet-bubble { margin-right: 8px; font-size: .9rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pet-bob, .pet .eye, .pet-flower, .pet.hop .pet-body, .footnote.flash { animation: none !important; }
+}
+@media print { .pet { display: none; } }

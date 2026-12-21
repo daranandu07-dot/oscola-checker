@@ -45,6 +45,10 @@ Each flag has a level:
 - **Live site: <https://oscola-checker.netlify.app>**
 - [Sample essay (.docx)](site/samples/sample-essay.docx) with deliberate mistakes. Its pinpoints are illustrative: it's for testing citation format only.
 
+## Pip the helper
+
+Pip is a small hedgehog in the corner who watches what you do and gives tips in a speech bubble: when you drop the wrong kind of file, leave the paste box empty, type ‘ibid’ or ‘A.C.’, hide the errors filter, or get a report (Pip points you to the first thing to fix). Click Pip for an OSCOLA tip, or × to tuck Pip away. Pip runs entirely in the browser and only remembers whether you hid it.
+
 ## Accuracy
 
 `tests/footnotes.json` holds the test set:
@@ -81,6 +85,7 @@ site/
   js/rules.js             the OSCOLA rules (no dependencies, also runs in Node)
   js/extract.js           reads footnotes and italics out of a .docx
   js/app.js               page logic and the report
+  js/pet.js               Pip, the helper hedgehog
   vendor/mammoth/         mammoth.js 1.13.1, reads .docx files in the browser
   samples/sample-essay.docx
 tests/

@@ -95,6 +95,62 @@
     </div>
   </footer>
 
+  <aside class="pet" id="pet" aria-label="Pip, your footnote helper">
+    <div class="pet-bubble" id="pet-bubble" role="status" aria-live="polite">
+      <button type="button" class="pet-close" id="pet-close" aria-label="Hide Pip">×</button>
+      <p class="pet-text" id="pet-text"></p>
+      <button type="button" class="pet-action" id="pet-action" hidden></button>
+    </div>
+    <button type="button" class="pet-body" id="pet-body" aria-label="Pip the hedgehog. Click for an OSCOLA tip.">
+      <svg viewBox="0 0 120 110" width="96" height="88" aria-hidden="true" focusable="false">
+        <ellipse class="pet-shadow" cx="60" cy="102" rx="38" ry="6" fill="#2c4429" fill-opacity=".15"/>
+        <g class="pet-bob">
+          <!-- spines -->
+          <path d="M18 78 C10 48 30 18 62 16 C92 16 110 40 104 76 Z" fill="#8a6a4a"/>
+          <path d="M22 60l-12-6 14-2-8-12 15 4-3-14 13 9 3-14 9 12 7-13 5 14 10-10v15l13-6-5 13 14-1-10 10 13 5-14 4z" fill="#6f5338"/>
+          <!-- face -->
+          <path d="M40 92 C26 92 22 72 34 60 C46 48 76 46 92 60 C104 72 98 92 82 92 Z" fill="#f3e2c7"/>
+          <!-- feet -->
+          <ellipse cx="44" cy="94" rx="8" ry="5" fill="#6f5338"/>
+          <ellipse cx="80" cy="94" rx="8" ry="5" fill="#6f5338"/>
+          <!-- eyes -->
+          <g class="eyes-open">
+            <ellipse class="eye" cx="50" cy="70" rx="4" ry="5" fill="#2b2420"/>
+            <ellipse class="eye" cx="76" cy="70" rx="4" ry="5" fill="#2b2420"/>
+            <circle cx="51.4" cy="68.2" r="1.4" fill="#fff"/>
+            <circle cx="77.4" cy="68.2" r="1.4" fill="#fff"/>
+          </g>
+          <g class="eyes-happy" fill="none" stroke="#2b2420" stroke-width="2.6" stroke-linecap="round">
+            <path d="M45 71q5-6 10 0"/><path d="M71 71q5-6 10 0"/>
+          </g>
+          <g class="brows-worried" fill="none" stroke="#6f5338" stroke-width="2.2" stroke-linecap="round">
+            <path d="M44 63l9-4"/><path d="M82 63l-9-4"/>
+          </g>
+          <!-- cheeks, nose, mouth -->
+          <circle cx="42" cy="79" r="4.5" fill="#e8a5b4" fill-opacity=".7"/>
+          <circle cx="85" cy="79" r="4.5" fill="#e8a5b4" fill-opacity=".7"/>
+          <ellipse cx="63" cy="78" rx="4" ry="3" fill="#3a2a22"/>
+          <path class="mouth-smile" d="M58 84q5 4 10 0" fill="none" stroke="#3a2a22" stroke-width="1.8" stroke-linecap="round"/>
+          <path class="mouth-o" d="M60.5 86a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0" fill="#3a2a22"/>
+          <!-- flower on head -->
+          <g class="pet-flower" transform="translate(74 18)">
+            <path d="M0 6 q-2 8 -8 12" stroke="#5c7f4c" stroke-width="2" fill="none" stroke-linecap="round"/>
+            <g fill="#e8a5b4">
+              <circle cx="0" cy="-6" r="5"/><circle cx="5.7" cy="-1.9" r="5"/><circle cx="3.5" cy="4.9" r="5"/>
+              <circle cx="-3.5" cy="4.9" r="5"/><circle cx="-5.7" cy="-1.9" r="5"/>
+            </g>
+            <circle r="3" fill="#f2cf6b"/>
+          </g>
+          <!-- magnifying glass -->
+          <g class="pet-glass" transform="translate(100 80) rotate(-30)">
+            <rect x="-2" y="4" width="4" height="14" rx="2" fill="#7a5c3e"/>
+            <circle r="7" fill="#e2eeec" fill-opacity=".7" stroke="#7a5c3e" stroke-width="2.5"/>
+          </g>
+        </g>
+      </svg>
+    </button>
+  </aside>
+
   <template id="footnote-template">
     <li class="footnote">
       <div class="fn-head">
@@ -109,5 +165,6 @@
   <script src="js/rules.js"></script>
   <script src="js/extract.js"></script>
   <script src="js/app.js"></script>
+  <script src="js/pet.js"></script>
 </body>
 </html>
