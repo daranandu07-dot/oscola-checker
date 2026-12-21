@@ -332,6 +332,38 @@
     {
       "number": 83,
       "text": "Section 2 of the Act is discussed in chapter 3 of this essay."
+    },
+    {
+      "number": 84,
+      "text": "Lloyd v Dugdale [2001] EWCA Civ 1754, [2002] 2 P & CR 13 [52]."
+    },
+    {
+      "number": 85,
+      "text": "Jennings v Rice [2002] EWCA Civ 159, [2003] 1 P & CR 8."
+    },
+    {
+      "number": 86,
+      "text": "A Baker, ‘Determining “Obvious” Occupation under Sch.3 para.2(c) of the Land Registration Act 2002’ [2024] Conv (forthcoming)."
+    },
+    {
+      "number": 87,
+      "text": "A Purewal, ‘Addressing the “Lively Controversy” around Proprietary Estoppel: Guest v Guest [2022] UKSC 27’ (2023) 29 Trusts & Trustees 79."
+    },
+    {
+      "number": 88,
+      "text": "Land Registration Act 2002 (‘LRA 2002’) ss 27(1), 29(1)."
+    },
+    {
+      "number": 89,
+      "text": "Williams & Glyn’s Bank Ltd v Boland [1981] AC 487 (HL) 504–505; Abbey National Building Society v Cann [1991] 1 AC 56 (HL)."
+    },
+    {
+      "number": 90,
+      "text": "Laskar v Laskar [2008] EWCA Civ 347, [2008] 1 WLR 2695; cf Stack v Dowden [2007] UKHL 17, [2007] 2 AC 432."
+    },
+    {
+      "number": 91,
+      "text": "Water Resources Act 1991 (UK)."
     }
   ],
   "incorrect": [
@@ -902,6 +934,62 @@
       "expect": [
         "online-sources"
       ]
+    },
+    {
+      "number": 82,
+      "text": "Land Registration Act 2002 (LRA 2002), s 27(1).",
+      "expect": [
+        "short-forms"
+      ]
+    },
+    {
+      "number": 83,
+      "text": "Law of Property (Miscellaneous Provisions) Act 1989 (LP(MP)A 1989), s 2(5).",
+      "expect": [
+        "short-forms"
+      ]
+    },
+    {
+      "number": 84,
+      "text": "Law Com No 271, para 1.5; see also Chaudhary v Yavuz [2011] EWCA Civ 1314, [2013] Ch 249.",
+      "expect": [
+        "citation-order"
+      ]
+    },
+    {
+      "number": 85,
+      "text": "Stack v Dowden [2007] UKHL 17, [2007] 2 AC 432; and Jones v Kernott [2011] UKSC 53, [2012] 1 AC 776.",
+      "expect": [
+        "citation-order"
+      ]
+    },
+    {
+      "number": 86,
+      "text": "Jones v Kernott [2011] UKSC 53, [2012] 1 AC 776; Stack v Dowden [2007] UKHL 17, [2007] 2 AC 432.",
+      "expect": [
+        "citation-order"
+      ]
+    },
+    {
+      "number": 87,
+      "text": "A Author, ‘A Title’ (2025) Legal Studies (online first).",
+      "expect": [
+        "articles"
+      ]
+    },
+    {
+      "number": 88,
+      "text": "Mortgage Corp v Shaire [2001] Ch 743 (Ch).",
+      "expect": [
+        "court-identifier"
+      ]
+    },
+    {
+      "number": 89,
+      "text": "Williams & Glyn’s Bank Ltd v Boland [1981] AC 487 (HL) 504–05.",
+      "expect": [
+        "ranges"
+      ]
     }
   ],
   "italics": [
@@ -991,6 +1079,41 @@
       ],
       "note": "article title italicised",
       "rule": "articles"
+    },
+    {
+      "number": 8,
+      "text": "Law Commission, Updating the Land Registration Act 2002 (Law Com No 380, 2018) para 1.43.",
+      "italics": [
+        [
+          16,
+          55
+        ]
+      ],
+      "expect": [],
+      "note": "Act inside an italic report title (correct)"
+    },
+    {
+      "number": 9,
+      "text": "F Halbhuber, ‘The Forgotten Question’ (CJLPA, 22 November 2022) <https://perma.cc/AB12-CD34>.",
+      "italics": [],
+      "expect": [
+        "website-name-italics"
+      ],
+      "note": "website name not italicised",
+      "rule": "website-name-italics"
+    },
+    {
+      "number": 10,
+      "text": "F Halbhuber, ‘The Forgotten Question’ (CJLPA, 22 November 2022) <https://perma.cc/AB12-CD34>.",
+      "italics": [
+        [
+          39,
+          44
+        ]
+      ],
+      "expect": [],
+      "note": "website name italicised (correct)",
+      "rule": "website-name-italics"
     }
   ]
 }

@@ -35,8 +35,10 @@
   // Series and journals with their own volume numbers, so the year goes in
   // (round brackets) (OSCOLA 2.1.1, 3.3).
   var VOLUME_SERIES = [
-    "LQR", "MLR", "CLJ", "OJLS", "LS", "ILJ", "CLP", "Cr App R", "BMLR",
-    "CCL Rep", "HLR", "P & CR", "EHRR", "ICLQ", "Harv L Rev", "Yale LJ"
+    // (Cr App R, HLR and P & CR are left out: they switched to year-based
+    // volumes around 2000, so either bracket can be right.)
+    "LQR", "MLR", "CLJ", "OJLS", "LS", "ILJ", "CLP", "BMLR",
+    "CCL Rep", "EHRR", "ICLQ", "Harv L Rev", "Yale LJ"
   ];
   // Law Reports series used for the "missing court identifier" check.
   var LAW_REPORT_SERIES = ["AC", "QB", "KB", "Ch", "Fam", "WLR", "All ER", "Lloyd's Rep", "Lloyd’s Rep"];
@@ -824,7 +826,7 @@
   rule("articles", function (fn, ctx, report) {
     var text = fn.text;
     JOURNAL_FULL.forEach(function (j) {
-      var re = new RegExp("([\\[(]\\d{4}[\\])](?:\\s+\\d+)?\\s+)(?:The\\s+)?" + j[0].replace(/'/g, "['’]") + "\\s+(?=\\d)", "g");
+      var re = new RegExp("([\\[(]\\d{4}[\\])](?:\\s+\\d+)?\\s+)(?:The\\s+)?" + j[0].replace(/'/g, "['’]") + "\\b", "g");
       eachMatch(re, text, function (m) {
         report({ ruleId: "articles", severity: "error", message: "Give the journal name in its abbreviated form.", found: m[0].slice(m[1].length).trim(), suggestion: j[1], ref: "3.3, 5.2.1" });
       });
@@ -884,11 +886,61 @@
     });
   });
 
+  // 1.1.4: order of sources and 'See also'.
+  rule("citation-order", function (fn, ctx, report) {
+    var text = fn.text;
+    eachMatch(/;\s+(see also|See also)\s+/g, text, function (m) {
+      report({ ruleId: "citation-order", severity: "warning", message: "Less directly relevant sources go in a new sentence that begins ‘See also’, not after a semicolon.", found: m[0].trim(), suggestion: ". See also", ref: "1.1.4" });
+    });
+    eachMatch(/;\s+and\s+(?=[A-Z])/g, text, function (m) {
+      report({ ruleId: "citation-order", severity: "warning", message: "Don’t put ‘and’ before the last citation in a list. Semicolons are enough.", found: m[0].trim(), suggestion: ";", ref: "1.1.4" });
+    });
+    // Cases of the same kind in chronological order (only an unbroken run with no indicators).
+    var prevYear = null, prevSeg = null;
+    segments(text).forEach(function (seg) {
+      var t = seg.text.trim();
+      if (/^(?:See|see|cf|eg|ie|But|but|contra)\b/.test(t) || !looksLikeCase(t) || /\(n\s+\d+\)/.test(t)) { prevYear = null; return; }
+      var y = /[\[(](\d{4})[\])]/.exec(t);
+      if (!y) { prevYear = null; return; }
+      var year = parseInt(y[1], 10);
+      if (prevYear !== null && year < prevYear) {
+        report({ ruleId: "citation-order", severity: "info", message: "When several cases support the same point, OSCOLA lists them in date order, oldest first, unless one is more directly relevant.", found: prevSeg.slice(0, 40) + "… then " + t.slice(0, 40) + "…", suggestion: "Put the " + year + " case before the " + prevYear + " one, or move the less relevant one into a ‘See also’ sentence.", ref: "1.1.4" });
+      }
+      prevYear = year;
+      prevSeg = t;
+    });
+  });
+
+  // 1.2.1: defining a short form for legislation, eg (‘SARAH’).
+  rule("short-forms", function (fn, ctx, report) {
+    var JURISDICTIONS = /^(?:UK|NSW|NZ|NI|US|USA|Cth|Vic|Qld|WA|SA|Tas|ACT|NT|Ireland|Scotland|Wales|England|EU|ROI)$/;
+    eachMatch(/\b(?:Act|Regulations|Order|Rules|Measure)\s+\d{4}\s+\(((?:[A-Z][A-Za-z]*|\([A-Za-z]+\))+(?:\s+\d{4})?)\)/g, fn.text, function (m) {
+      var inner = m[1];
+      if (JURISDICTIONS.test(inner)) return;
+      if (!/\d/.test(inner) && inner.replace(/[^A-Z]/g, "").length < 3) return;
+      report({ ruleId: "short-forms", severity: "warning", message: "When you define a short form, put it in single inverted commas inside the brackets.", found: "(" + inner + ")", suggestion: "(‘" + inner + "’)", ref: "1.2.1" });
+    });
+  });
+
+  // 3.7.1: website names are italicised (Word files only).
+  rule("website-name-italics", function (fn, ctx, report) {
+    if (!fn.italics) return;
+    eachMatch(new RegExp("[’'”\"]\\s*\\(([^,()]{2,60}),\\s*\\d{1,2}\\s+(?:" + "January|February|March|April|May|June|July|August|September|October|November|December" + ")\\s+\\d{4}[^)]*\\)\\s*(?=<|DOI|https?:)", "g"), fn.text, function (m) {
+      var start = m.index + m[0].indexOf(m[1]);
+      if (!overlapsItalics(fn.italics, start, start + m[1].length)) {
+        report({ ruleId: "website-name-italics", severity: "warning", message: "The name of the website or blog is italicised.", found: m[1], suggestion: "Italicise " + m[1] + ".", ref: "3.7.1" });
+      }
+    });
+  });
+
   // Italics (only for .docx, where formatting is known).
   rule("italics", function (fn, ctx, report) {
     if (!fn.italics) return;
     var text = fn.text;
     eachMatch(/\b[A-Z][A-Za-z’'()\- ]*?\bAct\s+\d{4}\b/g, text, function (m) {
+      // Only an Act cited on its own: not one named inside an italic report or book title.
+      var lead = text.slice(0, m.index);
+      if (!/(?:^|;\s*|\.\s+)(?:(?:See(?: also)?|see|cf|eg|ie)\s+)?$/.test(lead)) return;
       if (overlapsItalics(fn.italics, m.index + m[0].length - 8, m.index + m[0].length)) {
         report({ ruleId: "italics", severity: "warning", message: "Titles of statutes are not italicised.", found: m[0], suggestion: "Remove the italics.", ref: "2.4.1" });
       }
@@ -912,13 +964,30 @@
 
   // ---------------------------------------------------------------- public
 
+  // Rules about the structure of a citation shouldn't look inside the titles
+  // of articles and chapters, which are quoted as published (eg a title that
+  // contains 'Sch.3 para.2(c)' or a case name). These rules see the footnote
+  // with quoted titles blanked out; positions stay the same.
+  var MASKED_RULES = {
+    "abbreviation-full-stops": 1, "statutes": 1, "pinpoints": 1, "ranges": 1, "case-names": 1,
+    "latin-gadgets": 1, "indicators": 1, "year-brackets": 1, "neutral-citation": 1,
+    "court-identifier": 1, "eu-law": 1, "eu-cases": 1, "italics": 1, "citation-order": 1, "short-forms": 1
+  };
+  var TITLE_RE = /(^|[,;:(]\s*|\s)([‘'"“])(?=\S)([^\n]*?\S)([’'"”])(?=\s*(?:[\[(]\d{4}|in\s|\(|<|DOI|$))/g;
+  function maskTitles(text) {
+    return text.replace(TITLE_RE, function (all, pre, open, inner, close) {
+      return pre + open + inner.replace(/[^\s]/g, "·") + close;
+    });
+  }
+
   function checkFootnotes(footnotes) {
     var issues = [];
     footnotes.forEach(function (fn, index) {
+      var masked = { number: fn.number, text: maskTitles(fn.text), italics: fn.italics, label: fn.label };
       var ctx = { all: footnotes, index: index };
       RULES.forEach(function (r) {
         try {
-          r.run(fn, ctx, function (issue) {
+          r.run(MASKED_RULES[r.id] ? masked : fn, ctx, function (issue) {
             issue.footnote = fn.number;
             issues.push(issue);
           });

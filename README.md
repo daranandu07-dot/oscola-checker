@@ -20,6 +20,8 @@ It's built for the **5th edition**, published by the Oxford Law Faculty in 2026.
 | --- | --- | --- |
 | Subsequent citations | ‘ibid’, ‘supra’, ‘op cit’, ‘(note 3)’, ‘(n 9)’ in footnote 4, vague ‘see above’ | 1.2.1–1.2.3 |
 | Footnote punctuation | Footnotes that don't end with a full stop | 1.1 |
+| Order of sources | ‘; see also’ instead of a new ‘See also’ sentence, ‘; and’ before the last citation, cases out of date order | 1.1.4 |
+| Short forms | ‘Land Registration Act 2002 (LRA 2002)’ instead of ‘(‘LRA 2002’)’ | 1.2.1 |
 | Indicators | ‘e.g.’, ‘Cf.’, ‘eg,’ | 1.1.5 |
 | Full stops in abbreviations | ‘A.C.’, ‘J.G. Fleming’, ‘v.’, ‘s. 3’ | 1.3.1 |
 | Ranges | ‘[120]–[23]’, ‘1782–3’, ‘201–03’, hyphens instead of en dashes | 1.3.2 |
@@ -31,7 +33,7 @@ It's built for the **5th edition**, published by the Oxford Law Faculty in 2026.
 | Legislation | ‘section 3’, ‘Act, 1998’, ‘Act 1998 s 3’, ‘Schedule 1’, ‘s3’, ‘SI 2019 No 855’ | 2.4.1, 2.4.2, 2.5.1 |
 | Books | ‘et al’, ‘9th ed’, ‘(OUP, 2009)’, ‘(OUP 2022, 2nd edn)’, ‘Oxford: OUP’, ‘(Ed)’, ‘In:’, ‘chapter 4’, ‘page 110’, ‘Vol 2’, book titles in quotes or not italicised | 3.1–3.2 |
 | Journal articles | Titles in double quotes or none, ‘Modern Law Review’ instead of MLR, ‘vol 72’, issue numbers, missing comma before the pinpoint, italic titles | 3.1.2, 3.3 |
-| Websites | URL not in angled brackets, missing ‘accessed’ date, ‘accessed 21st July’, ‘accessed July 21, 2024’, ‘Available at:’, ‘(retrieved …)’, PDF links | 3.7.1 |
+| Websites | Website name not italicised (Word files), URL not in angled brackets, missing ‘accessed’ date, ‘accessed 21st July’, ‘accessed July 21, 2024’, ‘Available at:’, ‘(retrieved …)’, PDF links | 3.7.1 |
 | EU law | ‘OJ L 192/27’, ‘(2002) OJ’, ‘OJ L192, p 27’, case numbers without ‘Case’ or an ECLI, ‘C-’ on pre-1989 cases, ‘ECLI:’ prefix, ‘para’ for AG opinions, ECR citations | 4.4.1, 4.4.2 |
 | European Court of Human Rights | ‘Application no.’, ‘ECHR App No’, EHRR citations where 5th edn uses the application number | 4.4.4 |
 | Italics (Word files only) | Case names not italicised, statutes or citations italicised | 2.1.1, 2.4.1 |
@@ -59,9 +61,11 @@ Pip is a small hedgehog in the corner who watches what you do and gives tips in 
 
 `tests/footnotes.json` holds the test set:
 
-- **83 correct footnotes**, most of them citation forms shown in OSCOLA 5th edn itself. The checker must raise no errors or warnings on any of them.
-- **80 incorrect footnotes**, each with the rule it must trigger.
+- **91 correct footnotes**, most of them citation forms shown in OSCOLA 5th edn itself. The checker must raise no errors or warnings on any of them.
+- **88 incorrect footnotes**, each with the rule it must trigger.
 - Italics cases, chains of ‘ibid’, and pasted-text parsing.
+
+**Real essays.** The rules are also checked against footnotes from real student essays (kept private, never committed). The first one, a 72-footnote land law essay, found 3 false alarms, which are now fixed: law reports like P & CR that switched to year-based volumes, abbreviations inside quoted article titles, and an Act named inside an italic report title. It also found 4 kinds of missed mistake, which are now caught: short forms without quotes, ‘; see also’, website names not in italics, and journal names written in full.
 
 Run it with:
 
