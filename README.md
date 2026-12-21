@@ -29,9 +29,11 @@ It's built for the **5th edition**, published by the Oxford Law Faculty in 2026.
 | Pinpoints | ‘at 2115’, ‘p 110’, ‘para 42’ for a judgment instead of ‘[42]’ | 2.1.6, 3.1.3 |
 | Case names | ‘ex parte’, ‘In re’, ‘and another’, ‘Regina v’ | 2.1.2 |
 | Legislation | ‘section 3’, ‘Act, 1998’, ‘Act 1998 s 3’, ‘Schedule 1’, ‘s3’, ‘SI 2019 No 855’ | 2.4.1, 2.4.2, 2.5.1 |
-| Books and articles | ‘et al’, ‘9th ed’, ‘(OUP, 2009)’, ‘Oxford: OUP’, article titles in double quotes | 3.1–3.3 |
-| Websites | URL not in angled brackets, missing ‘accessed’ date, badly formatted access dates | 3.7.1 |
-| EU cases | ECR report citations where 5th edn uses an ECLI | 4.4.2 |
+| Books | ‘et al’, ‘9th ed’, ‘(OUP, 2009)’, ‘(OUP 2022, 2nd edn)’, ‘Oxford: OUP’, ‘(Ed)’, ‘In:’, ‘chapter 4’, ‘page 110’, ‘Vol 2’, book titles in quotes or not italicised | 3.1–3.2 |
+| Journal articles | Titles in double quotes or none, ‘Modern Law Review’ instead of MLR, ‘vol 72’, issue numbers, missing comma before the pinpoint, italic titles | 3.1.2, 3.3 |
+| Websites | URL not in angled brackets, missing ‘accessed’ date, ‘accessed 21st July’, ‘accessed July 21, 2024’, ‘Available at:’, ‘(retrieved …)’, PDF links | 3.7.1 |
+| EU law | ‘OJ L 192/27’, ‘(2002) OJ’, ‘OJ L192, p 27’, case numbers without ‘Case’ or an ECLI, ‘C-’ on pre-1989 cases, ‘ECLI:’ prefix, ‘para’ for AG opinions, ECR citations | 4.4.1, 4.4.2 |
+| European Court of Human Rights | ‘Application no.’, ‘ECHR App No’, EHRR citations where 5th edn uses the application number | 4.4.4 |
 | Italics (Word files only) | Case names not italicised, statutes or citations italicised | 2.1.1, 2.4.1 |
 
 Each flag has a level:
@@ -45,6 +47,10 @@ Each flag has a level:
 - **Live site: <https://oscola-checker.netlify.app>**
 - [Sample essay (.docx)](site/samples/sample-essay.docx) with deliberate mistakes. Its pinpoints are illustrative: it's for testing citation format only.
 
+## “Not a problem”
+
+Every flag has a **Not a problem** button. Dismissed flags are hidden from the report and remembered in your browser (localStorage) for that footnote, so they stay hidden next time. Nothing is sent anywhere. A **Too strict?** box lists which rules you've dismissed most, with a **Copy feedback** button that copies the list (rule, flagged text and footnote) so you can send it in, for example as a GitHub issue. That's how over-strict rules get found and fixed.
+
 ## Pip the helper
 
 Pip is a small hedgehog in the corner who watches what you do and gives tips in a speech bubble: when you drop the wrong kind of file, leave the paste box empty, type ‘ibid’ or ‘A.C.’, hide the errors filter, or get a report (Pip points you to the first thing to fix). Click Pip for an OSCOLA tip, or × to tuck Pip away. Pip runs entirely in the browser and only remembers whether you hid it.
@@ -53,8 +59,8 @@ Pip is a small hedgehog in the corner who watches what you do and gives tips in 
 
 `tests/footnotes.json` holds the test set:
 
-- **63 correct footnotes**, most of them citation forms shown in OSCOLA 5th edn itself. The checker must raise no errors or warnings on any of them.
-- **50 incorrect footnotes**, each with the rule it must trigger.
+- **83 correct footnotes**, most of them citation forms shown in OSCOLA 5th edn itself. The checker must raise no errors or warnings on any of them.
+- **80 incorrect footnotes**, each with the rule it must trigger.
 - Italics cases, chains of ‘ibid’, and pasted-text parsing.
 
 Run it with:
@@ -123,7 +129,6 @@ The site is hosted on Netlify, linked to this repository. `netlify.toml` tells N
 
 - More rules: international sources, Hansard, command papers, Law Commission reports, older English Reports cases.
 - A bigger test set built from real (anonymised) student footnotes.
-- Let users mark a flag as "not a problem" to find rules that are too strict.
 - Highlight problems in the footnote text itself.
 
 ## Credits and licence

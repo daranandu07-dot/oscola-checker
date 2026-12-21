@@ -65,10 +65,22 @@
           <label><input type="checkbox" value="warning" checked> Warnings</label>
           <label><input type="checkbox" value="info" checked> Notes</label>
           <label><input type="checkbox" id="show-clean"> Show footnotes with no issues</label>
+          <label><input type="checkbox" id="show-dismissed"> Show flags marked “not a problem”</label>
         </fieldset>
         <button type="button" class="btn secondary" id="download-csv">Download report (CSV)</button>
       </div>
       <ol class="footnote-list" id="footnote-list"></ol>
+
+      <section class="feedback" id="feedback" hidden aria-labelledby="feedback-title">
+        <h3 id="feedback-title">Too strict? You’ve marked <span id="feedback-count"></span> as not a problem</h3>
+        <p>This helps find rules that flag things they shouldn’t. It’s saved only in this browser. To help improve the checker, copy the list and send it in, for example as a GitHub issue.</p>
+        <ul id="feedback-list"></ul>
+        <div class="row">
+          <button type="button" class="btn secondary" id="clear-dismissed">Clear all</button>
+          <button type="button" class="btn primary" id="copy-feedback">Copy feedback</button>
+        </div>
+        <p class="hint" id="copy-status" role="status"></p>
+      </section>
     </section>
 
     <section class="about" aria-label="About">
@@ -82,9 +94,13 @@
         <li><b>Full stops.</b> None in abbreviations or initials (AC, WLR, JG Fleming, v, s 3). Every footnote ends with one.</li>
         <li><b>Legislation.</b> ‘s 3’ not ‘section 3’, a comma after the year, ‘sch’, ‘reg’, ‘art’, and SI numbers.</li>
         <li><b>Case names.</b> ‘ex p’, ‘Re’, ‘R v’, and no ‘and another’.</li>
-        <li><b>Books, articles and websites.</b> ‘2nd edn’, ‘(OUP 2008)’, single inverted commas for article titles, ‘and others’, angled brackets and access dates.</li>
+        <li><b>Books.</b> ‘2nd edn’ before the publisher, ‘(OUP 2008)’, ‘(ed)’, ‘in’ for chapters, ‘ch’ and ‘vol’, ‘and others’, and titles in italics rather than quotation marks.</li>
+        <li><b>Journal articles.</b> Single inverted commas for titles, abbreviated journal names (MLR, not Modern Law Review), no ‘vol’ or issue numbers, and a comma before the pinpoint.</li>
+        <li><b>Websites.</b> Angled brackets, ‘accessed 21 July 2026’, no ‘Available at:’, Perma.cc links and no PDF links.</li>
+        <li><b>EU and human rights law.</b> ‘[2002] OJ L192/27’, ‘Case C-403/03’ with an ECLI, ‘point’ for Advocate General opinions, and ‘ECtHR App No’.</li>
         <li><b>Italics (Word files only).</b> Case names italicised, statutes and citations not.</li>
       </ul>
+      <p><b>Think a flag is wrong?</b> Press ‘Not a problem’ to hide it. Your choices stay in this browser, and you can copy them as feedback to help make the rules less strict.</p>
       <p>Rules are taken from <a href="https://www.law.ox.ac.uk/oscola" rel="noopener noreferrer">OSCOLA, 5th edition</a> (Faculty of Law, University of Oxford). Each flag gives the section number so you can look it up. This tool is independent and not endorsed by the University of Oxford.</p>
     </section>
   </main>

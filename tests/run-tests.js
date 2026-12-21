@@ -57,7 +57,8 @@ data.incorrect.forEach(function (f) {
 console.log("Italics");
 data.italics.forEach(function (f) {
   var found = rules.checkFootnotes([{ number: f.number, text: f.text, italics: f.italics }])
-    .filter(function (i) { return i.ruleId === "italics"; });
+    .filter(function (i) { return i.severity !== "info"; })
+    .filter(function (i) { return i.ruleId === (f.rule || "italics"); });
   var ok = f.expect.length ? found.length > 0 : found.length === 0;
   if (ok) pass("italics " + f.number + " (" + f.note + ")");
   else {

@@ -451,3 +451,32 @@ textarea {
   .pet-bob, .pet .eye, .pet-flower, .pet.hop .pet-body, .footnote.flash { animation: none !important; }
 }
 @media print { .pet { display: none; } }
+
+/* ---------- "Not a problem" ---------- */
+.dismiss-btn {
+  margin: 6px 0 2px;
+  font: inherit; font-size: .82rem;
+  padding: 3px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--muted);
+  cursor: pointer;
+}
+.dismiss-btn:hover { border-color: var(--fern); color: var(--moss-deep); background: var(--sage-soft); }
+.dismiss-btn:focus-visible { outline: 3px solid #a9c48f; outline-offset: 2px; }
+.issue.is-dismissed { opacity: .55; }
+.issue.is-dismissed .msg { text-decoration: line-through; text-decoration-color: rgba(43, 51, 38, .4); }
+.pill.dismissed { background: #ecebe4; color: var(--muted); }
+
+.feedback {
+  margin-top: 22px;
+  padding: 16px 20px;
+  background: var(--blush-soft);
+  border: 1px solid #ecd0d6;
+  border-radius: var(--radius);
+}
+.feedback h3 { margin: 0 0 6px; font-family: var(--serif); font-weight: normal; font-size: 1.2rem; color: var(--rose-deep); }
+.feedback p { margin: 4px 0 10px; font-size: .92rem; }
+.feedback ul { margin: 0; padding-left: 20px; font-size: .92rem; }
+.feedback .rule-id { color: var(--muted); font-size: .82rem; }

@@ -513,6 +513,7 @@
     segments(text).forEach(function (seg) {
       if (!looksLikeCase(seg.text)) return;
       if (new RegExp("\\((?:[^()]*\\s)?(?:" + PUBLISHERS + ")\\s+\\d{4}\\)").test(seg.text)) return; // a book
+      if (/Opinion of AG/.test(seg.text)) return; // AG opinions use 'point' (eu-law rule)
       eachMatch(/\bparas?\.?\s+(\d+)(?:\s*[–-]\s*(\d+))?/g, seg.text, function (m) {
         var fix = "[" + m[1] + "]" + (m[2] ? "–[" + m[2] + "]" : "");
         report({
@@ -701,6 +702,185 @@
     eachMatch(/\[\d{4}\]\s+ECR\s+[I]{1,2}-?\s*\d+/g, fn.text, function (m) {
       if (/EU:C:\d{4}:\d+/.test(fn.text)) return;
       report({ ruleId: "eu-cases", severity: "info", message: "OSCOLA 5th edn cites EU court decisions with a European Case Law Identifier (ECLI) rather than a report.", found: m[0], suggestion: "eg ‘Case C-403/03 Schempp v Finanzamt EU:C:2005:446’", ref: "4.4.2" });
+    });
+  });
+
+  // ------------------------------------------------------ Stage 2 rules
+
+  var JOURNALS = "LQR|MLR|CLJ|OJLS|LS|ILJ|CLP|PL|Crim LR|JBL|LMCLQ|Conv|EHRLR|ICLQ|Harv L Rev|Yale LJ|LEG|Can Bar Rev";
+  var JOURNAL_FULL = [
+    ["Law Quarterly Review", "LQR"], ["Modern Law Review", "MLR"], ["Cambridge Law Journal", "CLJ"],
+    ["Oxford Journal of Legal Studies", "OJLS"], ["Criminal Law Review", "Crim LR"], ["Public Law", "PL"],
+    ["Industrial Law Journal", "ILJ"], ["Current Legal Problems", "CLP"], ["Journal of Business Law", "JBL"],
+    ["Lloyd's Maritime and Commercial Law Quarterly", "LMCLQ"], ["International and Comparative Law Quarterly", "ICLQ"],
+    ["European Human Rights Law Review", "EHRLR"], ["Legal Studies", "LS"], ["Harvard Law Review", "Harv L Rev"],
+    ["Yale Law Journal", "Yale LJ"]
+  ];
+  var MONTHS = "January|February|March|April|May|June|July|August|September|October|November|December";
+
+  // 4.4.1, 4.4.2, 4.4.4: EU and ECHR materials.
+  rule("eu-law", function (fn, ctx, report) {
+    var text = fn.text;
+    // OJ references: 'OJ L192/27' — space after OJ, none after the series letter.
+    eachMatch(/\bOJ\s*([LCS])\s+(\d+)\s*\/\s*(\d+)|\bOJ([LCS])(\d+)\s*\/\s*(\d+)/g, text, function (m) {
+      var series = m[1] || m[4], issue = m[2] || m[5], page = m[3] || m[6];
+      report({ ruleId: "eu-law", severity: "error", message: "Write Official Journal references with a space after ‘OJ’ but none between the series letter and the issue number.", found: m[0], suggestion: "OJ " + series + issue + "/" + page, ref: "4.4.1" });
+    });
+    eachMatch(/\bOJ\s*([LCS])\s*(\d+)\s*,\s*p\.?\s*(\d+)/g, text, function (m) {
+      report({ ruleId: "eu-law", severity: "error", message: "Give the OJ issue and first page as issue/page.", found: m[0], suggestion: "OJ " + m[1] + m[2] + "/" + m[3], ref: "4.4.1" });
+    });
+    eachMatch(/\((\d{4})\)\s+OJ\b/g, text, function (m) {
+      report({ ruleId: "eu-law", severity: "error", message: "The year before an OJ reference goes in square brackets.", found: m[0], suggestion: "[" + m[1] + "] OJ", ref: "4.4.1" });
+    });
+    // EU case numbers and ECLIs.
+    var hasEcli = /\bEU:[CTF]:\d{4}:\d+/.test(text);
+    eachMatch(/(\bCases?\s+)?\b([CTF])-(\d+)\/(\d{2})\b/g, text, function (m) {
+      if (!m[1]) {
+        report({ ruleId: "eu-law", severity: "warning", message: "Begin an EU case citation with ‘Case’ and the case number.", found: m[0], suggestion: "Case " + m[0], ref: "4.4.2" });
+      }
+      var yy = parseInt(m[4], 10);
+      if (m[2] === "C" && yy >= 54 && yy <= 88) {
+        report({ ruleId: "eu-law", severity: "error", message: "Don’t add ‘C-’ to EU cases registered before 1989.", found: m[2] + "-" + m[3] + "/" + m[4], suggestion: m[3] + "/" + m[4], ref: "4.4.2" });
+      }
+      if (!hasEcli && !/\[\d{4}\]\s+ECR/.test(text) && !/\(n\s+\d+\)/.test(text)) {
+        report({ ruleId: "eu-law", severity: "warning", message: "Cite EU court decisions with their European Case Law Identifier (ECLI).", found: m[0].trim(), suggestion: "Add the ECLI after the case name, eg ‘Case C-403/03 Schempp v Finanzamt EU:C:2005:446’.", ref: "4.4.2" });
+      }
+    });
+    eachMatch(/\bECLI:(EU:[CTF]:\d{4}:\d+)/g, text, function (m) {
+      report({ ruleId: "eu-law", severity: "info", message: "OSCOLA writes the ECLI without the ‘ECLI:’ prefix.", found: m[0], suggestion: m[1], ref: "4.4.2" });
+    });
+    eachMatch(/(Opinion of AG [A-Z][\w’'-]+),?\s+(paras?\.?)\s+(\d+)/g, text, function (m) {
+      report({ ruleId: "eu-law", severity: "error", message: "Pinpoint an Advocate General’s opinion to ‘point’, not ‘para’, after a comma.", found: m[0], suggestion: m[1] + ", point " + m[3], ref: "4.4.2" });
+    });
+    // European Court of Human Rights.
+    eachMatch(/\b(?:App(?:lication)?\.?\s+(?:no|No|Nos|nos)\.?|Application\s+No\.?)\s*(?=\d)/g, text, function (m) {
+      var fix = /Nos|nos/.test(m[0]) ? "App Nos " : "App No ";
+      if (m[0] === fix) return;
+      report({ ruleId: "eu-law", severity: "error", message: "Write the application number as ‘App No’.", found: m[0].trim(), suggestion: fix.trim(), ref: "4.4.4" });
+    });
+    eachMatch(/\bECHR\s+(?=App)/g, text, function (m) {
+      report({ ruleId: "eu-law", severity: "error", message: "The court is ‘ECtHR’. ‘ECHR’ is the Convention.", found: "ECHR", suggestion: "ECtHR", ref: "4.4.4" });
+    });
+    eachMatch(/\(\d{4}\)\s+\d+\s+EHRR\s+\d+/g, text, function (m) {
+      if (/\bApp\s+Nos?\b/.test(text)) return;
+      report({ ruleId: "eu-law", severity: "info", message: "OSCOLA 5th edn cites ECtHR decisions by application number and date rather than a report series.", found: m[0], suggestion: "eg ‘Broniowski v Poland (Merits) (Judgment) [GC] ECtHR App No 31443/96 (22 June 2004)’", ref: "4.4.4" });
+    });
+  });
+
+  // 3.2: books.
+  rule("books", function (fn, ctx, report) {
+    var text = fn.text;
+    var PUB = "(?:" + PUBLISHERS + "|[A-Z][A-Za-z&]+(?: [A-Z][A-Za-z&]+)? (?:Press|Publishing))";
+    // Edition after the publisher.
+    eachMatch(new RegExp("\\(([^()]*?" + PUB + ")\\s+(\\d{4}),\\s*(\\d+(?:st|nd|rd|th)\\s+edn?\\.?)\\)", "g"), text, function (m) {
+      report({ ruleId: "books", severity: "error", message: "The edition comes before the publisher and year.", found: m[0], suggestion: "(" + m[3].replace(/edn?\.?$/, "edn") + ", " + m[1] + " " + m[2] + ")", ref: "3.2.1" });
+    });
+    // Edition with no publisher.
+    eachMatch(/\((\d+(?:st|nd|rd|th)\s+edn),?\s+(\d{4})\)/g, text, function (m) {
+      report({ ruleId: "books", severity: "warning", message: "Give the publisher as well as the year.", found: m[0], suggestion: "(" + m[1] + ", Publisher " + m[2] + ")", ref: "3.2.1" });
+    });
+    // Editor markers.
+    eachMatch(/\((Ed|Eds|Editor|Editors|editor|editors|Ed\.|Eds\.|eds\.|ed\.)\)/g, text, function (m) {
+      var plural = /s\.?$/i.test(m[1]);
+      report({ ruleId: "books", severity: "error", message: "Mark editors with ‘(ed)’ or ‘(eds)’.", found: m[0], suggestion: plural ? "(eds)" : "(ed)", ref: "3.2.3" });
+    });
+    eachMatch(/\b(?:edited by|ed by)\s+/g, text, function (m) {
+      report({ ruleId: "books", severity: "warning", message: "Put the editor’s name first, followed by ‘(ed)’.", found: m[0].trim(), suggestion: "Name (ed)", ref: "3.2.3, 3.2.4" });
+    });
+    // 'in:' and capitalised 'In' before an edited collection.
+    eachMatch(/[’'"”]\s+(In:?|in:)\s+(?=[A-Z])/g, text, function (m) {
+      report({ ruleId: "books", severity: "error", message: "A chapter title is followed by ‘in’, lower case with no colon, then the editor.", found: m[1], suggestion: "in", ref: "3.2.4" });
+    });
+    // 'Vol', 'chapter', 'page', 'pg'.
+    eachMatch(/\bVol\.?\s+(?=\d|[IVX]+\b)/g, text, function (m) {
+      report({ ruleId: "books", severity: "warning", message: "Write ‘vol’ in lower case.", found: m[0].trim(), suggestion: "vol", ref: "3.2.1" });
+    });
+    eachMatch(/\b([Cc]hapters?)\s+(?=\d)/g, text, function (m) {
+      var before = text.slice(0, m.index).replace(/\s+$/, "");
+      // Only a pinpoint straight after a citation, eg '(OUP 2007) chapter 4'. Prose like 'in chapter 3 of this essay' is fine.
+      if (!/\)\s*,?$/.test(before)) return;
+      report({ ruleId: "books", severity: "error", message: "Pinpoint chapters with ‘ch’ (or ‘chs’).", found: m[1], suggestion: /s$/.test(m[1]) ? "chs" : "ch", ref: "3.1.3" });
+    });
+    eachMatch(/\b(pg\.?|pgs\.?|page|pages)\s+(\d+(?:\s*[–-]\s*\d+)?)/gi, text, function (m) {
+      report({ ruleId: "books", severity: "error", message: "Page numbers stand alone, without ‘page’ or ‘pg’.", found: m[0], suggestion: m[2], ref: "3.1.3" });
+    });
+    // Book title in quotation marks.
+    eachMatch(new RegExp("[‘'\"“]([^’'\"”]{3,})[’'\"”]\\s*\\((?:[^()]*?,\\s*)?" + PUB + "\\s+\\d{4}\\)", "g"), text, function (m) {
+      report({ ruleId: "books", severity: "error", message: "Book titles are italicised, not put in quotation marks.", found: m[0].slice(0, 60), suggestion: "Italicise " + m[1] + " and remove the quotation marks.", ref: "3.1.2" });
+    });
+    // Book title not italicised (Word files only).
+    if (fn.italics) {
+      eachMatch(new RegExp(",\\s+([^,()‘’'\"“”]{4,}?)\\s+\\((?:[^()]*?,\\s*)?" + PUB + "\\s+\\d{4}\\)", "g"), text, function (m) {
+        var start = m.index + m[0].indexOf(m[1]);
+        if (/\b(?:Law Com|Cm|Cmnd|HC|HL)\b/.test(m[1])) return;
+        if (!overlapsItalics(fn.italics, start, start + m[1].length)) {
+          report({ ruleId: "books", severity: "warning", message: "Book titles are italicised.", found: m[1], suggestion: "Italicise the title.", ref: "3.1.2, 3.2.1" });
+        }
+      });
+    }
+  });
+
+  // 3.3: journal articles.
+  rule("articles", function (fn, ctx, report) {
+    var text = fn.text;
+    JOURNAL_FULL.forEach(function (j) {
+      var re = new RegExp("([\\[(]\\d{4}[\\])](?:\\s+\\d+)?\\s+)(?:The\\s+)?" + j[0].replace(/'/g, "['’]") + "\\s+(?=\\d)", "g");
+      eachMatch(re, text, function (m) {
+        report({ ruleId: "articles", severity: "error", message: "Give the journal name in its abbreviated form.", found: m[0].slice(m[1].length).trim(), suggestion: j[1], ref: "3.3, 5.2.1" });
+      });
+    });
+    eachMatch(/\(\d{4}\)\s+(?:vol\.?|Vol\.?|volume|Volume)\s+(\d+)/g, text, function (m) {
+      report({ ruleId: "articles", severity: "error", message: "Give the volume number on its own, with no ‘vol’.", found: m[0], suggestion: m[0].replace(/\s+(?:vol\.?|Vol\.?|volume|Volume)\s+/, " "), ref: "3.3" });
+    });
+    eachMatch(/\(\d{4}\)\s+\d+\s*,?\s*(?:no\.?|No\.?|issue|Issue)\s*\d+/g, text, function (m) {
+      report({ ruleId: "articles", severity: "warning", message: "Leave out the issue number unless page numbers restart in each issue. If you need it, put it in brackets after the volume, eg 72(4).", found: m[0], suggestion: m[0].replace(/\s*,?\s*(?:no\.?|No\.?|issue|Issue)\s*\d+/, ""), ref: "3.3" });
+    });
+    eachMatch(new RegExp("\\(\\d{4}\\)\\s+\\d+\\s*\\(\\d+\\)\\s+(?=" + JOURNALS + ")", "g"), text, function (m) {
+      report({ ruleId: "articles", severity: "info", message: "Issue numbers are only given when page numbers restart in each issue, which is unusual.", found: m[0].trim(), suggestion: m[0].trim().replace(/\(\d+\)$/, ""), ref: "3.3" });
+    });
+    segments(text).forEach(function (seg) {
+      if (looksLikeCase(seg.text)) return;
+      var jm = new RegExp("[\\[(]\\d{4}[\\])]\\s+(?:\\d+\\s+)?(?:" + JOURNALS + ")\\s+(\\d+)(\\s+(\\d+))?(?=\\s*[.;]?\\s*$)").exec(seg.text);
+      if (!jm) return;
+      var hasQuotes = /[‘'"“]/.test(seg.text.slice(0, jm.index));
+      if (!hasQuotes && /,/.test(seg.text.slice(0, jm.index))) {
+        report({ ruleId: "articles", severity: "warning", message: "Put the article title in single inverted commas.", found: seg.text.slice(0, jm.index).trim().slice(-50), suggestion: "Author, ‘Title of the Article’ " + jm[0].trim(), ref: "3.1.2, 3.3" });
+      }
+      if (jm[2]) {
+        report({ ruleId: "articles", severity: "error", message: "Put a comma between the first page of the article and the pinpoint.", found: jm[1] + jm[2], suggestion: jm[1] + ", " + jm[3], ref: "3.3" });
+      }
+    });
+    // Article title italicised (Word files only).
+    if (fn.italics) {
+      eachMatch(/‘([^’]{4,})’\s*(?=[\[(]\d{4}[\])])/g, text, function (m) {
+        if (overlapsItalics(fn.italics, m.index + 1, m.index + 1 + m[1].length)) {
+          report({ ruleId: "articles", severity: "warning", message: "Article titles are not italicised. Single inverted commas are enough.", found: m[0].trim(), suggestion: "Remove the italics.", ref: "3.1.2" });
+        }
+      });
+    }
+  });
+
+  // 3.7.1, 3.7.7: websites and online sources.
+  rule("online-sources", function (fn, ctx, report) {
+    var text = fn.text;
+    eachMatch(/\b(Available\s+(?:at|from|online)\s*:?|\[online\]|\[Online\]|URL\s*:|Online\s*:)\s*/g, text, function (m) {
+      report({ ruleId: "online-sources", severity: "error", message: "OSCOLA doesn’t use phrases like ‘Available at:’ or ‘[online]’. Just give the link in angled brackets.", found: m[1], suggestion: "Delete it.", ref: "3.7.1" });
+    });
+    eachMatch(new RegExp("\\baccessed\\s+(\\d{1,2})(st|nd|rd|th)\\s+(" + MONTHS + ")\\s+(\\d{4})", "g"), text, function (m) {
+      report({ ruleId: "online-sources", severity: "error", message: "Write dates without ‘st’, ‘nd’ or ‘th’.", found: m[0], suggestion: "accessed " + m[1] + " " + m[3] + " " + m[4], ref: "3.7.1" });
+    });
+    eachMatch(new RegExp("\\baccessed\\s+(" + MONTHS + ")\\s+(\\d{1,2}),?\\s+(\\d{4})", "g"), text, function (m) {
+      report({ ruleId: "online-sources", severity: "error", message: "Write the date as day, month, year.", found: m[0], suggestion: "accessed " + m[2] + " " + m[1] + " " + m[3], ref: "3.7.1" });
+    });
+    eachMatch(/<?(https?:\/\/[^\s>]+\.pdf)>?/gi, text, function (m) {
+      report({ ruleId: "online-sources", severity: "info", message: "OSCOLA 5th edn says not to cite PDF files or other downloads. Cite the publication itself, or the web page that hosts it.", found: m[1], suggestion: "Cite the report or page, preferably with a Perma.cc link.", ref: "3.7.1" });
+    });
+    eachMatch(/\b(?:doi|DOI)\s*:\s*(10\.\S+?)(?=[.,;]?\s|[.,;]?$)/g, text, function (m) {
+      if (/^DOI: /.test(m[0])) return;
+      report({ ruleId: "online-sources", severity: "info", message: "OSCOLA’s examples write DOIs as ‘DOI: 10.…’.", found: m[0], suggestion: "DOI: " + m[1], ref: "3.7.1" });
+    });
+    eachMatch(/\(\s*(?:(?:[Ll]ast\s+)?(?:[Vv]isited|[Rr]etrieved|[Vv]iewed)(?:\s+on)?)\s+[^)]*\)|\b(?:[Vv]isited|[Rr]etrieved|[Vv]iewed)\s+(?:on\s+)?\d{1,2}\s/g, text, function (m) {
+      report({ ruleId: "online-sources", severity: "error", message: "Use ‘accessed’ followed by the date, outside brackets.", found: m[0].trim(), suggestion: "accessed 21 July 2026", ref: "3.7.1" });
     });
   });
 

@@ -221,6 +221,17 @@
     });
   });
 
+  // A flag was marked "not a problem".
+  var dismissCount = 0;
+  document.addEventListener("oscola:dismiss", function () {
+    dismissCount++;
+    if (dismissCount === 1) {
+      say("Got it, I’ll hide that one. If I’m being too strict, the ‘Copy feedback’ box at the bottom helps fix my rules.", { mood: "thinking" });
+    } else if (dismissCount === 5) {
+      say("That’s five flags you’ve hidden. Do double-check them against the OSCOLA guide. I’m sometimes too fussy, but not always!", { mood: "worried" });
+    }
+  });
+
   // --------------------------------------------------------------- start
   if (isHidden()) {
     pet.classList.add("tucked");

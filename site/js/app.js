@@ -118,8 +118,9 @@
     setStatus("");
     render();
     var counts = { error: 0, warning: 0, info: 0 };
-    state.issues.forEach(function (i) { counts[i.severity]++; });
-    var first = state.issues.slice().sort(function (a, b) {
+    var live = state.issues.filter(function (i) { return !isDismissed(i); });
+    live.forEach(function (i) { counts[i.severity]++; });
+    var first = live.slice().sort(function (a, b) {
       return ({ error: 0, warning: 1, info: 2 })[a.severity] - ({ error: 0, warning: 1, info: 2 })[b.severity] || a.footnote - b.footnote;
     })[0] || null;
     emit("oscola:report", { footnotes: footnotes.length, counts: counts, first: first, source: source });
@@ -142,13 +143,47 @@
     return e;
   }
 
-  function fnKey(fn) { return (fn.label || "") + "#" + fn.number; }
+  // ------------------------------------------------- "Not a problem" store
+  // Dismissed flags are saved only in this browser (localStorage), keyed by
+  // the rule, the flagged text and the footnote text, so the same footnote
+  // stays dismissed next time. Nothing is ever sent anywhere.
+  var DISMISS_KEY = "oscola-dismissed-v1";
+  function loadDismissed() {
+    try { return JSON.parse(localStorage.getItem(DISMISS_KEY)) || {}; } catch (e) { return {}; }
+  }
+  function saveDismissed(d) {
+    try { localStorage.setItem(DISMISS_KEY, JSON.stringify(d)); } catch (e) { /* private mode: keep for this visit only */ }
+  }
+  var dismissed = loadDismissed();
+  function issueKey(i) {
+    var f = footnoteByNumber(i.footnote);
+    return i.ruleId + "|" + i.found + "|" + (f ? f.text : "");
+  }
+  function footnoteByNumber(n) {
+    for (var k = 0; k < state.footnotes.length; k++) if (state.footnotes[k].number === n) return state.footnotes[k];
+    return null;
+  }
+  function isDismissed(i) { return Object.prototype.hasOwnProperty.call(dismissed, issueKey(i)); }
+  function dismiss(i) {
+    var f = footnoteByNumber(i.footnote);
+    dismissed[issueKey(i)] = { ruleId: i.ruleId, severity: i.severity, message: i.message, found: i.found, ref: i.ref, footnote: f ? f.text : "", at: new Date().toISOString().slice(0, 10) };
+    saveDismissed(dismissed);
+    emit("oscola:dismiss", { issue: i });
+    render();
+  }
+  function undismiss(i) {
+    delete dismissed[issueKey(i)];
+    saveDismissed(dismissed);
+    render();
+  }
 
   function render() {
     var counts = { error: 0, warning: 0, info: 0 };
-    state.issues.forEach(function (i) { counts[i.severity]++; });
+    var dismissedHere = 0;
+    state.issues.forEach(function (i) { if (isDismissed(i)) dismissedHere++; else counts[i.severity]++; });
     var flagged = {};
     state.issues.forEach(function (i) { flagged[i.footnote] = true; });
+    var showDismissed = $("show-dismissed").checked;
 
     // Summary
     var summary = $("summary");
@@ -164,6 +199,9 @@
       line.appendChild(b);
       line.appendChild(document.createTextNode(" "));
     });
+    if (dismissedHere) {
+      line.appendChild(el("span", "pill dismissed", dismissedHere + " marked not a problem"));
+    }
     summary.appendChild(line);
     if (!state.issues.length) {
       summary.appendChild(el("p", "all-clear", "No problems found. That doesn’t guarantee every citation is right, so it’s still worth a final read against the OSCOLA guide."));
@@ -178,7 +216,7 @@
 
     state.footnotes.forEach(function (fn) {
       var issues = state.issues
-        .filter(function (i) { return i.footnote === fn.number && show[i.severity]; })
+        .filter(function (i) { return i.footnote === fn.number && show[i.severity] && (showDismissed || !isDismissed(i)); })
         .sort(function (a, b) { return SEVERITY_ORDER[a.severity] - SEVERITY_ORDER[b.severity]; });
       if (!issues.length && !showClean) return;
 
@@ -205,6 +243,13 @@
         dl.appendChild(el("dt", null, "OSCOLA"));
         dl.appendChild(el("dd", "ref", "section " + i.ref));
         li.appendChild(dl);
+        var isOff = isDismissed(i);
+        if (isOff) li.classList.add("is-dismissed");
+        var btn = el("button", "dismiss-btn", isOff ? "Undo: show this again" : "Not a problem");
+        btn.type = "button";
+        btn.setAttribute("aria-label", (isOff ? "Restore this flag: " : "Mark as not a problem: ") + i.message);
+        btn.addEventListener("click", function () { if (isOff) undismiss(i); else dismiss(i); });
+        li.appendChild(btn);
         ul.appendChild(li);
       });
       list.appendChild(node);
@@ -213,7 +258,67 @@
     if (!list.children.length && state.issues.length) {
       list.appendChild(el("li", "empty", "Nothing to show with the current filters."));
     }
+    renderFeedback();
   }
+
+  // ------------------------------------------------ "Too strict?" feedback
+  function renderFeedback() {
+    var box = $("feedback");
+    var entries = Object.keys(dismissed).map(function (k) { return dismissed[k]; });
+    box.hidden = !entries.length;
+    if (!entries.length) return;
+    var byRule = {};
+    entries.forEach(function (e) {
+      byRule[e.ruleId] = byRule[e.ruleId] || { count: 0, message: e.message };
+      byRule[e.ruleId].count++;
+    });
+    var ul = $("feedback-list");
+    ul.textContent = "";
+    Object.keys(byRule).sort(function (a, b) { return byRule[b].count - byRule[a].count; }).forEach(function (r) {
+      var li = el("li");
+      li.appendChild(el("strong", null, byRule[r].count + " × "));
+      li.appendChild(document.createTextNode(byRule[r].message + " "));
+      li.appendChild(el("span", "rule-id", "(" + r + ")"));
+      ul.appendChild(li);
+    });
+    $("feedback-count").textContent = entries.length + " flag" + (entries.length === 1 ? "" : "s");
+  }
+
+  function feedbackText() {
+    var entries = Object.keys(dismissed).map(function (k) { return dismissed[k]; });
+    var lines = ["OSCOLA checker: flags marked 'not a problem' (" + entries.length + ")", ""];
+    entries.forEach(function (e, n) {
+      lines.push((n + 1) + ". [" + e.ruleId + ", OSCOLA " + e.ref + "] " + e.message);
+      lines.push("   Flagged: " + e.found);
+      lines.push("   Footnote: " + e.footnote);
+      lines.push("");
+    });
+    return lines.join("\n");
+  }
+
+  $("copy-feedback").addEventListener("click", function () {
+    var text = feedbackText();
+    var done = function () { $("copy-status").textContent = "Copied. Paste it into a message or a GitHub issue."; };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, function () { fallbackCopy(text); done(); });
+    } else { fallbackCopy(text); done(); }
+  });
+  function fallbackCopy(text) {
+    var ta = document.createElement("textarea");
+    ta.value = text;
+    ta.setAttribute("readonly", "");
+    ta.className = "visually-hidden";
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand("copy"); } catch (e) { /* ignore */ }
+    document.body.removeChild(ta);
+  }
+  $("clear-dismissed").addEventListener("click", function () {
+    dismissed = {};
+    saveDismissed(dismissed);
+    $("copy-status").textContent = "";
+    render();
+  });
 
   // Show the footnote text, with italics where we know them.
   function renderText(target, fn) {
@@ -244,12 +349,12 @@
   }
 
   $("download-csv").addEventListener("click", function () {
-    var rows = [["Footnote", "Severity", "Problem", "Found", "Suggested fix", "OSCOLA section", "Footnote text"]];
+    var rows = [["Footnote", "Severity", "Problem", "Found", "Suggested fix", "OSCOLA section", "Footnote text", "Marked not a problem"]];
     var byNum = {};
     state.footnotes.forEach(function (f) { byNum[f.number] = f; });
     state.issues.forEach(function (i) {
       var f = byNum[i.footnote];
-      rows.push([f && f.label ? f.label : i.footnote, SEVERITY_LABEL[i.severity], i.message, i.found, i.suggestion, i.ref, f ? f.text : ""]);
+      rows.push([f && f.label ? f.label : i.footnote, SEVERITY_LABEL[i.severity], i.message, i.found, i.suggestion, i.ref, f ? f.text : "", isDismissed(i) ? "yes" : ""]);
     });
     var csv = "\ufeff" + rows.map(function (r) { return r.map(csvCell).join(","); }).join("\r\n");
     var url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));

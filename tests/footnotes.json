@@ -252,6 +252,86 @@
     {
       "number": 63,
       "text": "Ashworth, ‘Testing Fidelity to Legal Values’ (n 27) 635–37."
+    },
+    {
+      "number": 64,
+      "text": "Council Directive 2002/60/EC of 27 June 2002 laying down specific provisions for the control of African swine fever and amending Directive 92/119/EEC as regards Teschen disease and African swine fever [2002] OJ L192/27."
+    },
+    {
+      "number": 65,
+      "text": "Consolidated Version of the Treaty on European Union [2020] OJ C202/1 (‘Maastricht Treaty’)."
+    },
+    {
+      "number": 66,
+      "text": "Regulation (EC) No 593/2008 of the European Parliament and of the Council of 17 June 2008 on the law applicable to contractual obligations [2008] OJ L177/6 (‘Rome I’)."
+    },
+    {
+      "number": 67,
+      "text": "Rome I, art 6."
+    },
+    {
+      "number": 68,
+      "text": "Council Reg 1206/2001, art 17(1)."
+    },
+    {
+      "number": 69,
+      "text": "Case T-344/99 Arne Mathisen AS v Council EU:T:2002:174."
+    },
+    {
+      "number": 70,
+      "text": "Case C-189/16 Zaniewicz-Dybeck v Pensionsmyndigheten EU:C:2017:329, Opinion of AG Wathelet, point 51."
+    },
+    {
+      "number": 71,
+      "text": "Broniowski v Poland (Merits) (Judgment) [GC] ECtHR App No 31443/96 (22 June 2004)."
+    },
+    {
+      "number": 72,
+      "text": "Ukraine and the Netherlands v Russia (Jurisdiction and Admissibility) (Decision) [GC] ECtHR App Nos 8019/16, 43800/14 and 28525/20 (25 January 2023) [826]."
+    },
+    {
+      "number": 73,
+      "text": "Peter Birks and Grant McLeod (trs), Justinian’s Institutes (Duckworth 1987)."
+    },
+    {
+      "number": 74,
+      "text": "Jeremy Horder (ed), Oxford Essays in Jurisprudence: Fourth Series (OUP 2000)."
+    },
+    {
+      "number": 75,
+      "text": "HLA Hart, Punishment and Responsibility: Essays in the Philosophy of Law (John Gardner ed, 2nd edn, OUP 2008)."
+    },
+    {
+      "number": 76,
+      "text": "John Cartwright, ‘The Fiction of the “Reasonable Man”’ in AG Castermans and others (eds), Ex Libris Hans Nieuwenhuis (Kluwer 2009)."
+    },
+    {
+      "number": 77,
+      "text": "James Edelman and Madeleine Salinger, ‘Comity in Private International Law and Fundamental Principles of Justice’ in Andrew Dickinson and Edwin Peel (eds), A Conflict of Laws Companion (OUP 2021) 325."
+    },
+    {
+      "number": 78,
+      "text": "Jane Croft, ‘Supreme Court Warns on Quality’ Financial Times (1 July 2010) 3."
+    },
+    {
+      "number": 79,
+      "text": "Home Office, Report of the Royal Commission on Capital Punishment (Cmd 8932, 1953) para 53."
+    },
+    {
+      "number": 80,
+      "text": "European Commission, ‘Action Plan on consumer access to justice and the settlement of disputes in the internal market’ (Communication) COM (96) 13 final."
+    },
+    {
+      "number": 81,
+      "text": "ChatGPT, response to ‘Explain how artificial intelligence works’, OpenAI (16 July 2023)."
+    },
+    {
+      "number": 82,
+      "text": "Hugh Beale (ed), Chitty on Contracts (36th edn, Sweet & Maxwell 2025) ch 2."
+    },
+    {
+      "number": 83,
+      "text": "Section 2 of the Act is discussed in chapter 3 of this essay."
     }
   ],
   "incorrect": [
@@ -612,6 +692,216 @@
         "secondary-sources"
       ],
       "note": "chapter title in double quotes"
+    },
+    {
+      "number": 52,
+      "text": "Council Directive 2002/60/EC [2002] OJ L 192/27.",
+      "expect": [
+        "eu-law"
+      ]
+    },
+    {
+      "number": 53,
+      "text": "Council Directive 2002/60/EC [2002] OJ L192, p. 27.",
+      "expect": [
+        "eu-law"
+      ]
+    },
+    {
+      "number": 54,
+      "text": "Council Directive 2002/60/EC (2002) OJ L192/27.",
+      "expect": [
+        "eu-law"
+      ]
+    },
+    {
+      "number": 55,
+      "text": "C-403/03 Schempp v Finanzamt EU:C:2005:446.",
+      "expect": [
+        "eu-law"
+      ]
+    },
+    {
+      "number": 56,
+      "text": "Case C-26/62 Van Gend en Loos v Nederlandse Administratie der Belastingen EU:C:1963:1.",
+      "expect": [
+        "eu-law"
+      ]
+    },
+    {
+      "number": 57,
+      "text": "Case C-403/03 Schempp v Finanzamt.",
+      "expect": [
+        "eu-law"
+      ]
+    },
+    {
+      "number": 58,
+      "text": "Case C-403/03 Schempp v Finanzamt ECLI:EU:C:2005:446.",
+      "expect": [
+        "eu-law"
+      ]
+    },
+    {
+      "number": 59,
+      "text": "Case C-189/16 Zaniewicz-Dybeck v Pensionsmyndigheten EU:C:2017:329, Opinion of AG Wathelet, para 51.",
+      "expect": [
+        "eu-law"
+      ]
+    },
+    {
+      "number": 60,
+      "text": "Broniowski v Poland (Judgment) [GC] ECtHR Application no. 31443/96 (22 June 2004).",
+      "expect": [
+        "eu-law"
+      ]
+    },
+    {
+      "number": 61,
+      "text": "Broniowski v Poland (Judgment) ECHR App No 31443/96 (22 June 2004).",
+      "expect": [
+        "eu-law"
+      ]
+    },
+    {
+      "number": 62,
+      "text": "Hirst v United Kingdom (No 2) (2006) 42 EHRR 41.",
+      "expect": [
+        "eu-law"
+      ]
+    },
+    {
+      "number": 63,
+      "text": "Leigh Sagar and Jack Burroughs, The Digital Estate (Sweet & Maxwell 2022, 2nd edn).",
+      "expect": [
+        "books"
+      ]
+    },
+    {
+      "number": 64,
+      "text": "JG Fleming, The Law of Torts (9th edn, 1998).",
+      "expect": [
+        "books"
+      ]
+    },
+    {
+      "number": 65,
+      "text": "Jeremy Horder (Ed), Oxford Essays in Jurisprudence: Fourth Series (OUP 2000).",
+      "expect": [
+        "books"
+      ]
+    },
+    {
+      "number": 66,
+      "text": "Donal Nolan and John Davies, ‘Torts and Equitable Wrongs’ In Andrew Burrows (ed), Principles of the Law of Obligations (OUP 2015).",
+      "expect": [
+        "books"
+      ]
+    },
+    {
+      "number": 67,
+      "text": "Christian von Bar, The Common European Law of Torts, Vol 2 (CH Beck 2000).",
+      "expect": [
+        "books"
+      ]
+    },
+    {
+      "number": 68,
+      "text": "Robert Stevens, Torts and Rights (OUP 2007) chapter 4.",
+      "expect": [
+        "books"
+      ]
+    },
+    {
+      "number": 69,
+      "text": "Robert Stevens, Torts and Rights (OUP 2007) page 110.",
+      "expect": [
+        "books"
+      ]
+    },
+    {
+      "number": 70,
+      "text": "Robert Stevens, ‘Torts and Rights’ (OUP 2007).",
+      "expect": [
+        "books"
+      ]
+    },
+    {
+      "number": 71,
+      "text": "Alison L Young, ‘In Defence of Due Deference’ (2009) 72 Modern Law Review 554.",
+      "expect": [
+        "articles"
+      ]
+    },
+    {
+      "number": 72,
+      "text": "Alison L Young, ‘In Defence of Due Deference’ (2009) vol 72 MLR 554.",
+      "expect": [
+        "articles"
+      ]
+    },
+    {
+      "number": 73,
+      "text": "Alison L Young, ‘In Defence of Due Deference’ (2009) 72, no 4 MLR 554.",
+      "expect": [
+        "articles"
+      ]
+    },
+    {
+      "number": 74,
+      "text": "Alison L Young, In Defence of Due Deference (2009) 72 MLR 554.",
+      "expect": [
+        "articles"
+      ]
+    },
+    {
+      "number": 75,
+      "text": "JAG Griffith, ‘The Common Law and the Political Constitution’ (2001) 117 LQR 42 64.",
+      "expect": [
+        "articles"
+      ]
+    },
+    {
+      "number": 76,
+      "text": "Alison L Young, ‘In Defence of Due Deference’ (2009) 72(4) MLR 554.",
+      "expect": [
+        "articles"
+      ]
+    },
+    {
+      "number": 77,
+      "text": "‘Some Blog Post’ (The Blog, 1 May 2024) Available at: <https://perma.cc/AB12-CD34>.",
+      "expect": [
+        "online-sources"
+      ]
+    },
+    {
+      "number": 78,
+      "text": "‘Some Blog Post’ (The Blog, 1 May 2024) <https://example.com/post> accessed 21st July 2024.",
+      "expect": [
+        "online-sources"
+      ]
+    },
+    {
+      "number": 79,
+      "text": "‘Some Blog Post’ (The Blog, 1 May 2024) <https://example.com/post> accessed July 21, 2024.",
+      "expect": [
+        "online-sources"
+      ]
+    },
+    {
+      "number": 80,
+      "text": "Law Society, ‘Annual Report’ (2023) <https://example.com/report.pdf> accessed 1 May 2024.",
+      "expect": [
+        "online-sources"
+      ]
+    },
+    {
+      "number": 81,
+      "text": "‘Some Blog Post’ (The Blog, 1 May 2024) <https://example.com/post> (retrieved 1 May 2024).",
+      "expect": [
+        "online-sources"
+      ]
     }
   ],
   "italics": [
@@ -663,6 +953,44 @@
         "italics"
       ],
       "note": "citation italicised too"
+    },
+    {
+      "number": 5,
+      "text": "Robert Stevens, Torts and Rights (OUP 2007).",
+      "italics": [],
+      "expect": [
+        "books"
+      ],
+      "note": "book title not italicised",
+      "rule": "books"
+    },
+    {
+      "number": 6,
+      "text": "Robert Stevens, Torts and Rights (OUP 2007).",
+      "italics": [
+        [
+          17,
+          33
+        ]
+      ],
+      "expect": [],
+      "note": "book title italicised (correct)",
+      "rule": "books"
+    },
+    {
+      "number": 7,
+      "text": "Alison L Young, ‘In Defence of Due Deference’ (2009) 72 MLR 554.",
+      "italics": [
+        [
+          16,
+          44
+        ]
+      ],
+      "expect": [
+        "articles"
+      ],
+      "note": "article title italicised",
+      "rule": "articles"
     }
   ]
 }
