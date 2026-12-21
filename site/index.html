@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <title>OSCOLA Footnote Checker</title>
+  <meta name="description" content="Free tool that checks the footnotes in your law essay against OSCOLA 5th edition formatting rules. Your file never leaves your browser.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%231f3a5f'/%3E%3Ctext x='16' y='23' font-family='Georgia,serif' font-size='20' fill='white' text-anchor='middle'%3E%C2%B9%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap">
+      <h1>OSCOLA Footnote Checker</h1>
+      <p class="tagline">Checks the footnotes in your essay against <strong>OSCOLA 5th edition (2026)</strong> and lists what to fix.</p>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="notice" aria-label="Important">
+      <p><strong>Your file stays on your computer.</strong> Everything runs in your browser. Nothing is uploaded or stored.</p>
+      <p><strong>This checks format, not law.</strong> It can’t tell whether a case says what you claim, and it will sometimes be wrong. Treat each flag as a prompt to check the OSCOLA guide, not as a final answer.</p>
+    </section>
+
+    <section class="input-card" aria-label="Your footnotes">
+      <div class="tabs" role="tablist">
+        <button class="tab" role="tab" id="tab-docx" aria-controls="panel-docx" aria-selected="true">Upload a Word file</button>
+        <button class="tab" role="tab" id="tab-paste" aria-controls="panel-paste" aria-selected="false" tabindex="-1">Paste footnotes</button>
+      </div>
+
+      <div class="panel" role="tabpanel" id="panel-docx" aria-labelledby="tab-docx">
+        <label class="dropzone" id="dropzone" for="file-input">
+          <input type="file" id="file-input" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document">
+          <span class="dz-main">Drop your .docx here, or click to choose a file</span>
+          <span class="dz-sub" id="file-name">Word .docx files only, up to 20 MB. Footnotes and endnotes are read, and italics are checked too.</span>
+        </label>
+        <p class="hint">No essay to hand? <a href="samples/sample-essay.docx" download>Download a sample .docx</a> with some deliberate mistakes.</p>
+      </div>
+
+      <div class="panel" role="tabpanel" id="panel-paste" aria-labelledby="tab-paste" hidden>
+        <label for="paste-input" class="field-label">One footnote per line. A number at the start of a line is used as the footnote number.</label>
+        <textarea id="paste-input" rows="10" spellcheck="false" placeholder="1 Donoghue v Stevenson [1932] AC 562 (HL).&#10;2 Ibid 580.&#10;3 Human Rights Act 1998, section 3."></textarea>
+        <div class="row">
+          <button type="button" class="btn secondary" id="load-sample">Fill in an example</button>
+          <button type="button" class="btn primary" id="check-paste">Check footnotes</button>
+        </div>
+        <p class="hint">Pasted text loses italics, so italics aren’t checked in this mode.</p>
+      </div>
+    </section>
+
+    <p class="status" id="status" role="status" aria-live="polite"></p>
+
+    <section id="results" class="results" hidden aria-label="Report">
+      <div class="summary" id="summary"></div>
+      <div class="toolbar">
+        <fieldset class="filters">
+          <legend class="visually-hidden">Show</legend>
+          <label><input type="checkbox" value="error" checked> Errors</label>
+          <label><input type="checkbox" value="warning" checked> Warnings</label>
+          <label><input type="checkbox" value="info" checked> Notes</label>
+          <label><input type="checkbox" id="show-clean"> Show footnotes with no issues</label>
+        </fieldset>
+        <button type="button" class="btn secondary" id="download-csv">Download report (CSV)</button>
+      </div>
+      <ol class="footnote-list" id="footnote-list"></ol>
+    </section>
+
+    <section class="about" aria-label="About">
+      <h2>What it checks</h2>
+      <ul class="checks">
+        <li><b>ibid and Latin gadgets.</b> OSCOLA 5th edn dropped ‘ibid’. Use a short form and a cross-reference such as ‘Stevens (n 1) 110’.</li>
+        <li><b>Year brackets.</b> [1932] AC versus (2009) 72 MLR, and square brackets on neutral citations.</li>
+        <li><b>Neutral citations.</b> Missing commas, impossible years such as ‘[1932] UKHL’, and missing High Court divisions.</li>
+        <li><b>Court identifiers.</b> (HL), (CA), (QBD) and so on for cases with no neutral citation.</li>
+        <li><b>Pinpoints.</b> No ‘at’, ‘p’ or ‘pp’. Paragraphs of judgments go in square brackets. Ranges aren’t shortened wrongly.</li>
+        <li><b>Full stops.</b> None in abbreviations or initials (AC, WLR, JG Fleming, v, s 3). Every footnote ends with one.</li>
+        <li><b>Legislation.</b> ‘s 3’ not ‘section 3’, a comma after the year, ‘sch’, ‘reg’, ‘art’, and SI numbers.</li>
+        <li><b>Case names.</b> ‘ex p’, ‘Re’, ‘R v’, and no ‘and another’.</li>
+        <li><b>Books, articles and websites.</b> ‘2nd edn’, ‘(OUP 2008)’, single inverted commas for article titles, ‘and others’, angled brackets and access dates.</li>
+        <li><b>Italics (Word files only).</b> Case names italicised, statutes and citations not.</li>
+      </ul>
+      <p>Rules are taken from <a href="https://www.law.ox.ac.uk/oscola" rel="noopener noreferrer">OSCOLA, 5th edition</a> (Faculty of Law, University of Oxford). Each flag gives the section number so you can look it up. This tool is independent and not endorsed by the University of Oxford.</p>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <p>A free, open-source project. <a href="https://github.com/daranandu07-dot/oscola-checker" rel="noopener noreferrer">Source code on GitHub</a>.</p>
+    </div>
+  </footer>
+
+  <template id="footnote-template">
+    <li class="footnote">
+      <div class="fn-head">
+        <span class="fn-num"></span>
+        <p class="fn-text"></p>
+      </div>
+      <ul class="issues"></ul>
+    </li>
+  </template>
+
+  <script src="vendor/mammoth/mammoth.browser.min.js"></script>
+  <script src="js/rules.js"></script>
+  <script src="js/extract.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

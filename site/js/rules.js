@@ -1,0 +1,779 @@
+/*
+ * OSCOLA footnote checker: rules engine.
+ *
+ * Checks footnote text against formatting rules from OSCOLA, 5th edition
+ * (Faculty of Law, University of Oxford, 2026). Every rule cites the section
+ * of the guide it comes from, so a user can look the rule up.
+ *
+ * This file has no dependencies and never touches the DOM, so it runs both
+ * in the browser and in Node (for the test suite).
+ *
+ * Input:  [{ number: 1, text: "…", italics: [[start, end], …] | null }]
+ *         italics is only known for .docx uploads; pasted text has none.
+ * Output: [{ footnote, ruleId, severity, message, found, suggestion, ref }]
+ *         severity is "error" (clearly against OSCOLA), "warning" (probably
+ *         wrong, check it) or "info" (worth a look).
+ */
+(function (root, factory) {
+  if (typeof module === "object" && module.exports) {
+    module.exports = factory();
+  } else {
+    root.OscolaRules = factory();
+  }
+})(typeof self !== "undefined" ? self : this, function () {
+  "use strict";
+
+  var EDITION = "OSCOLA 5th edn (2026)";
+
+  // Law report series and journals that use the YEAR to identify the volume,
+  // so the year goes in [square brackets] (OSCOLA 2.1.1, 3.3).
+  var YEAR_SERIES = [
+    "AC", "QB", "KB", "Ch", "Fam", "WLR", "All ER", "All ER \\(Comm\\)",
+    "Lloyd's Rep", "Lloyd’s Rep", "ICR", "IRLR", "BCLC", "Bus LR", "FLR",
+    "PL", "Crim LR", "JBL", "LMCLQ", "Conv", "EHRLR"
+  ];
+  // Series and journals with their own volume numbers, so the year goes in
+  // (round brackets) (OSCOLA 2.1.1, 3.3).
+  var VOLUME_SERIES = [
+    "LQR", "MLR", "CLJ", "OJLS", "LS", "ILJ", "CLP", "Cr App R", "BMLR",
+    "CCL Rep", "HLR", "P & CR", "EHRR", "ICLQ", "Harv L Rev", "Yale LJ"
+  ];
+  // Law Reports series used for the "missing court identifier" check.
+  var LAW_REPORT_SERIES = ["AC", "QB", "KB", "Ch", "Fam", "WLR", "All ER", "Lloyd's Rep", "Lloyd’s Rep"];
+
+  var MNC_COURTS = "UKSC|UKHL|UKPC|EWCA\\s+Civ|EWCA\\s+Crim|EWHC|EWFC|EWCOP|UKUT|UKFTT|UKEAT|CSIH|CSOH|HCJAC|NICA|NIQB|NICh|NIFam";
+  // A medium neutral citation, with an optional High Court division after it.
+  var MNC_RE = new RegExp(
+    "([\\[(])(\\d{4})([\\])])\\s+(" + MNC_COURTS + ")\\s+(\\d+)(\\s*\\((?:Admin|Ch|QB|KB|Fam|Comm|TCC|Pat|IPEC|Costs|Admlty|SCCO|Mercantile)\\))?",
+    "g"
+  );
+
+  var PUBLISHERS = "OUP|CUP|Oxford University Press|Cambridge University Press|Hart(?: Publishing)?|Sweet (?:&|and) Maxwell|Routledge|Bloomsbury|Palgrave(?: Macmillan)?|LexisNexis|Butterworths|Edward Elgar|Pearson|Clarendon(?: Press)?|Penguin|Kluwer|Springer|Federation Press|LBC|Thomson Reuters|Wildy|Intersentia|Elgar";
+
+  function seriesAlt(list) {
+    return list.map(function (s) { return s.replace(/ /g, "\\s+"); }).join("|");
+  }
+
+  var SQUARE_YEAR_WRONG = new RegExp("\\((\\d{4})\\)(\\s+\\d+)?\\s+(" + seriesAlt(YEAR_SERIES) + ")(?=\\s+\\d)", "g");
+  var ROUND_YEAR_WRONG = new RegExp("\\[(\\d{4})\\]\\s+(\\d+)\\s+(" + seriesAlt(VOLUME_SERIES) + ")(?=\\s+\\d)", "g");
+  var LAW_REPORT_RE = new RegExp("([\\[(])(\\d{4})([\\])])\\s+(?:\\d+\\s+)?(" + seriesAlt(LAW_REPORT_SERIES) + ")\\s+(\\d+)", "g");
+
+  // ---------------------------------------------------------------- helpers
+
+  function eachMatch(re, text, fn) {
+    re.lastIndex = 0;
+    var m;
+    while ((m = re.exec(text)) !== null) {
+      fn(m);
+      if (m[0].length === 0) re.lastIndex++;
+    }
+  }
+
+  // Split a footnote into citations. OSCOLA separates citations in a single
+  // footnote with semicolons (1.1). Keeps the offset of each piece.
+  function segments(text) {
+    var out = [];
+    var start = 0;
+    for (var i = 0; i <= text.length; i++) {
+      if (i === text.length || text[i] === ";") {
+        out.push({ text: text.slice(start, i), offset: start });
+        start = i + 1;
+      }
+    }
+    return out;
+  }
+
+  function looksLikeCase(seg) {
+    return /\s(?:v|v\.|vs\.?)\s/.test(seg) || /^\s*(?:Re|In re|R \()\b/.test(seg) || /\bex p(?:arte)?\b/.test(seg);
+  }
+
+  function inItalics(italics, start, end) {
+    if (!italics) return null; // unknown
+    for (var i = 0; i < italics.length; i++) {
+      if (italics[i][0] <= start && italics[i][1] >= end) return true;
+    }
+    return false;
+  }
+
+  function overlapsItalics(italics, start, end) {
+    if (!italics) return null;
+    for (var i = 0; i < italics.length; i++) {
+      if (italics[i][0] < end && italics[i][1] > start) return true;
+    }
+    return false;
+  }
+
+  // Best guess at a short form for the first source in a footnote: the first
+  // party's name for a case, the author's surname for secondary sources, the
+  // Act's title for legislation. Returns null if unsure.
+  function guessShortForm(text) {
+    var t = text.replace(/^(?:See(?: also)?|cf|eg|ie)\s+/, "");
+    var c = /^(?:R\s+\(([^)]+)\)|([A-Z][^;,]*?))\s+v\s/.exec(t);
+    if (c) return (c[1] || c[2]).replace(/^(?:The|A)\s+/, "").trim();
+    var re = /^(Re\s+[A-Z][^\[(;,]*?)\s*[\[(]\d{4}/.exec(t);
+    if (re) return re[1].trim();
+    var act = /^([A-Z][^,;]*?\b(?:Act|Regulations|Order)\s+\d{4})/.exec(t);
+    if (act) return act[1];
+    var author = /^((?:[A-Z][A-Za-z’'\-]*\.?\s+){1,3}([A-Z][A-Za-z’'\-]+))(?:\s+and\s+[^,]+)?,\s/.exec(t);
+    if (author) return author[2];
+    return null;
+  }
+
+  // ------------------------------------------------------------------ rules
+  // Each rule: function (fn, ctx, report). fn = { number, text, italics }.
+  // ctx = { all: [footnotes], index: position of fn }.
+
+  var RULES = [];
+
+  function rule(id, f) { RULES.push({ id: id, run: f }); }
+
+  // 1.2.1 and 1.2.3: ibid is no longer used in OSCOLA 5th edn.
+  rule("no-ibid", function (fn, ctx, report) {
+    eachMatch(/\bibid\b\.?(?:,?\s*(?:at\s+)?((?:\[\d+\](?:\s*[–-]\s*\[\d+\])?|paras?\s+[\d.]+|(?:s|ss|reg|regs|art|arts|sch|para|r)\s+\d+[\w()]*|\d+(?:\s*[–-]\s*\d+)?)))?/gi, fn.text, function (m) {
+      var target = null;
+      var shortForm = null;
+      var back = ctx.index - 1;
+      // A chain of ibids all point back to the same source.
+      while (back > 0 && /^\s*ibid\b/i.test(ctx.all[back].text)) back--;
+      var prev = back >= 0 ? ctx.all[back] : null;
+      if (prev && /^\s*ibid\b/i.test(prev.text)) prev = null;
+      if (prev) {
+        var sub = /^(?:See(?: also)?\s+|cf\s+|eg\s+)?(.+?)\s+\(n\s+(\d+)\)/.exec(prev.text);
+        if (sub) {
+          // Previous footnote was itself a short form: reuse it.
+          shortForm = sub[1];
+          target = sub[2];
+        } else {
+          target = String(prev.number);
+          shortForm = guessShortForm(prev.text);
+        }
+      }
+      var pin = m[1] ? " " + m[1].replace(/^at\s+/, "") : "";
+      var suggestion = target
+        ? (shortForm && /\b(?:Act|Regulations|Order)\s+\d{4}$/.test(shortForm)
+            ? "Repeat the legislation: ‘" + shortForm + (pin ? "," + pin : "") + "’ (or define a short form such as an acronym in the first citation)."
+            : shortForm
+            ? "‘" + shortForm + " (n " + target + ")" + pin + "’, assuming ‘ibid’ refers to the source in footnote " + prev.number + "."
+            : "Use a short form of the source and a cross-reference, eg ‘Smith (n " + target + ")" + pin + "’.")
+        : "Use a short form of the source with a cross-reference to the footnote holding the full citation, eg ‘Smith (n 3) 45’.";
+      report({
+        ruleId: "no-ibid",
+        severity: "error",
+        message: "OSCOLA 5th edn no longer uses ‘ibid’. Give a short form and a cross-reference instead.",
+        found: m[0],
+        suggestion: suggestion,
+        ref: "1.2.1, 1.2.3"
+      });
+    });
+  });
+
+  // 1.2.3: other Latin 'gadgets'.
+  rule("latin-gadgets", function (fn, ctx, report) {
+    var patterns = [
+      [/\b(supra|infra)\b/gi, null],
+      [/\bop\.?\s*cit\b\.?/gi, null],
+      [/\bloc\.?\s*cit\b\.?/gi, null],
+      [/\bante,?\s+(?:n|note|at)\b/gi, null],
+      [/(?:^|;\s*)(contra)\b(?!\s+(?:proferentem|bonos|legem))/gi, null],
+      [/^\s*(Id\.?)\s/g, null]
+    ];
+    patterns.forEach(function (p) {
+      eachMatch(p[0], fn.text, function (m) {
+        report({
+          ruleId: "latin-gadgets",
+          severity: "warning",
+          message: "Avoid Latin ‘gadgets’ such as supra, infra, op cit, loc cit, id, ante and contra. Only ‘eg’, ‘ie’ and ‘cf’ are allowed.",
+          found: m[0].replace(/^;\s*/, "").trim(),
+          suggestion: "Use a short form with a cross-reference such as ‘(n 4)’, or a cross-reference such as ‘See n 4’.",
+          ref: "1.2.3"
+        });
+      });
+    });
+  });
+
+  // 1.2.2: vague cross-references.
+  rule("vague-cross-reference", function (fn, ctx, report) {
+    eachMatch(/\b(?:see\s+(?:above|below)|(?:n|note|fn)\s+(?:above|below)|\((?:above|below)\))/gi, fn.text, function (m) {
+      report({
+        ruleId: "vague-cross-reference",
+        severity: "warning",
+        message: "Cross-references like ‘see above’ don’t tell the reader where to look.",
+        found: m[0],
+        suggestion: "Point to the exact place, eg ‘See n 12’ or ‘See text to n 10’.",
+        ref: "1.2.2"
+      });
+    });
+    eachMatch(/\((?:note|fn|footnote)\.?\s*(\d+)\)/gi, fn.text, function (m) {
+      report({
+        ruleId: "vague-cross-reference",
+        severity: "error",
+        message: "Cross-citations use ‘n’ for the footnote number.",
+        found: m[0],
+        suggestion: "(n " + m[1] + ")",
+        ref: "1.2.1"
+      });
+    });
+  });
+
+  // 1.2.1: cross-citations must point back to an earlier footnote.
+  rule("cross-citation-target", function (fn, ctx, report) {
+    eachMatch(/\(n\s+(\d+)\)/g, fn.text, function (m) {
+      var n = parseInt(m[1], 10);
+      if (n >= fn.number) {
+        report({
+          ruleId: "cross-citation-target",
+          severity: "error",
+          message: "This cross-citation points to footnote " + n + ", which is not earlier than this footnote.",
+          found: m[0],
+          suggestion: "Point to the earlier footnote that holds the full citation.",
+          ref: "1.2.1"
+        });
+      } else {
+        var exists = ctx.all.some(function (f) { return f.number === n; });
+        if (ctx.all.length > 1 && !exists) {
+          report({
+            ruleId: "cross-citation-target",
+            severity: "warning",
+            message: "There is no footnote " + n + " in what was checked.",
+            found: m[0],
+            suggestion: "Check the footnote number.",
+            ref: "1.2.1"
+          });
+        }
+      }
+    });
+  });
+
+  // 1.1: footnotes close with a full stop.
+  rule("footnote-full-stop", function (fn, ctx, report) {
+    var t = fn.text.replace(/\s+$/, "");
+    if (!t) return;
+    if (/\.\.$/.test(t) && !/\.\.\.$/.test(t)) {
+      report({
+        ruleId: "footnote-full-stop",
+        severity: "warning",
+        message: "The footnote ends with two full stops.",
+        found: t.slice(-12),
+        suggestion: "End with a single full stop.",
+        ref: "1.1"
+      });
+    } else if (!/[.?!]["”’)\]]*$/.test(t)) {
+      report({
+        ruleId: "footnote-full-stop",
+        severity: "warning",
+        message: "Close every footnote with a full stop (or a question or exclamation mark).",
+        found: "…" + t.slice(-20),
+        suggestion: "Add a full stop at the end.",
+        ref: "1.1"
+      });
+    }
+  });
+
+  // 1.3.1 and 2.1.1: no full stops in abbreviations or initials.
+  rule("abbreviation-full-stops", function (fn, ctx, report) {
+    var text = fn.text;
+    var seen = {};
+    function add(found, fix, what) {
+      var key = found + "|" + fix;
+      if (seen[key]) return;
+      seen[key] = true;
+      report({
+        ruleId: "abbreviation-full-stops",
+        severity: "error",
+        message: "OSCOLA uses no full stops in " + what + ".",
+        found: found,
+        suggestion: fix,
+        ref: "1.3.1"
+      });
+    }
+    // Dotted capitals: A.C., W.L.R., U.K.H.L., J.G.
+    eachMatch(/\b(?:[A-Z]\.){2,}(?:[A-Z](?![a-z]))?/g, text, function (m) {
+      add(m[0], m[0].replace(/\./g, ""), "abbreviations or initials");
+    });
+    // All E.R. style
+    eachMatch(/\bAll\s+E\.R\.?/g, text, function (m) { add(m[0], "All ER", "law report abbreviations"); });
+    // Single initial before a surname: "J. Smith", "A. Burrows"
+    eachMatch(/(?:^|[\s(,;])([A-Z])\.\s+(?=[A-Z][a-z]{2,})/g, text, function (m) {
+      add(m[1] + ".", m[1], "authors’ initials");
+    });
+    // v. and vs
+    eachMatch(/\s(v\.|vs\.?|versus)\s/g, text, function (m) { add(m[1], "v", "case names (write ‘v’)"); });
+    // Common abbreviations with a stop
+    var simple = [
+      [/\bss\.(?=\s*\d)/g, "ss"], [/\bs\.(?=\s*\d)/g, "s"], [/\bparas\.(?=\s*\d)/g, "paras"],
+      [/\bpara\.(?=\s*\d)/g, "para"], [/\bregs?\.(?=\s*\d)/gi, null], [/\barts?\.(?=\s*\d)/gi, null],
+      [/\bsch\.(?=\s*\d)/gi, "sch"], [/\bpt\.(?=\s*\d)/g, "pt"], [/\bch\.(?=\s*\d)/g, "ch"],
+      [/\bvol\.(?=\s*\d)/gi, "vol"], [/\bNo\.(?=\s*\d)/g, "No"], [/\bnn?\.(?=\s*\d)/g, null],
+      [/\bedn\./g, "edn"], [/\(eds?\.\)/g, null], [/\btr\.\)/g, "tr)"],
+      [/\bLtd\.(?!\s*$)/g, "Ltd"], [/\bplc\.(?!\s*$)/g, "plc"], [/\bCo\.(?=\s*(?:Ltd|v\b|\[|\())/g, "Co"],
+      [/\bex\s+p\.(?=\s)/g, "ex p"], [/\bJJ?\.(?=\s+(?:at|in|said)\b)/g, null]
+    ];
+    simple.forEach(function (p) {
+      eachMatch(p[0], text, function (m) {
+        add(m[0], p[1] || m[0].replace(/\./g, ""), "abbreviations");
+      });
+    });
+  });
+
+  // 1.1.5: indicators are lower case (except 'See also') with no punctuation.
+  rule("indicators", function (fn, ctx, report) {
+    eachMatch(/(^|;\s*|\.\s+)(e\.\s?g\.?|i\.\s?e\.?|E\.\s?g\.?|I\.\s?e\.?|Eg|Ie|Cf\.?|cf\.|(?:eg|ie|cf),)(?=\s)/g, fn.text, function (m) {
+      var raw = m[2];
+      var fix = raw.toLowerCase().replace(/[.,\s]/g, "");
+      report({
+        ruleId: "indicators",
+        severity: "error",
+        message: "Indicators such as ‘eg’, ‘ie’ and ‘cf’ are lower case, not italicised, and take no punctuation.",
+        found: raw,
+        suggestion: fix,
+        ref: "1.1.5"
+      });
+    });
+    // Mid-sentence e.g. / i.e. (not caught above)
+    eachMatch(/(?:[^;.\s]\s+)(e\.g\.?|i\.e\.?)(?=[\s,])/g, fn.text, function (m) {
+      report({
+        ruleId: "indicators",
+        severity: "error",
+        message: "Write ‘eg’ and ‘ie’ without full stops.",
+        found: m[1],
+        suggestion: m[1].replace(/\./g, ""),
+        ref: "1.1.5"
+      });
+    });
+  });
+
+  // 2.1.1 and 3.3: square or round brackets around the year.
+  rule("year-brackets", function (fn, ctx, report) {
+    eachMatch(SQUARE_YEAR_WRONG, fn.text, function (m) {
+      var vol = m[2] || "";
+      report({
+        ruleId: "year-brackets",
+        severity: "error",
+        message: "‘" + m[3] + "’ uses the year to identify the volume, so the year goes in square brackets.",
+        found: m[0],
+        suggestion: "[" + m[1] + "]" + vol + " " + m[3],
+        ref: "2.1.1, 3.3"
+      });
+    });
+    eachMatch(ROUND_YEAR_WRONG, fn.text, function (m) {
+      report({
+        ruleId: "year-brackets",
+        severity: "error",
+        message: "‘" + m[3] + "’ has its own volume numbers, so the year goes in round brackets.",
+        found: m[0],
+        suggestion: "(" + m[1] + ") " + m[2] + " " + m[3],
+        ref: "2.1.1, 3.3"
+      });
+    });
+  });
+
+  // 2.1.3: medium neutral citations.
+  rule("neutral-citation", function (fn, ctx, report) {
+    var text = fn.text;
+    eachMatch(MNC_RE, text, function (m) {
+      var year = parseInt(m[2], 10);
+      var court = m[4].replace(/\s+/g, " ");
+      var whole = m[0];
+      if (m[1] === "(" || m[3] === ")") {
+        report({
+          ruleId: "neutral-citation",
+          severity: "error",
+          message: "The year in a medium neutral citation always goes in square brackets.",
+          found: whole,
+          suggestion: whole.replace(/^[\[(](\d{4})[\])]/, "[$1]"),
+          ref: "2.1.3"
+        });
+      }
+      var start = { UKHL: 2001, UKPC: 2001, "EWCA Civ": 2001, "EWCA Crim": 2001, EWHC: 2001, UKSC: 2009 }[court];
+      if (start && year < start) {
+        report({
+          ruleId: "neutral-citation",
+          severity: "error",
+          message: "Medium neutral citations did not exist for " + court + " judgments in " + year + ". OSCOLA says never to use citations made up retrospectively for older cases.",
+          found: whole,
+          suggestion: "Cite the best law report instead, with a court identifier, eg ‘[1932] AC 562 (HL)’.",
+          ref: "1.1.1, 2.1.3"
+        });
+      } else if (court === "EWHC" && year === 2001 && m[6] && !/Admin/.test(m[6])) {
+        report({
+          ruleId: "neutral-citation",
+          severity: "warning",
+          message: "In 2001 only the Administrative Court issued medium neutral citations. Other High Court divisions started in 2002.",
+          found: whole,
+          suggestion: "Check this citation against the judgment.",
+          ref: "2.1.3"
+        });
+      }
+      if (court === "UKHL" && year > 2009) {
+        report({
+          ruleId: "neutral-citation",
+          severity: "error",
+          message: "The House of Lords stopped sitting judicially in 2009. Later appeals are UKSC.",
+          found: whole,
+          suggestion: whole.replace("UKHL", "UKSC"),
+          ref: "2.1.3"
+        });
+      }
+      if (court === "EWHC" && !m[6]) {
+        report({
+          ruleId: "neutral-citation",
+          severity: "warning",
+          message: "High Court medium neutral citations include the division in brackets after the number.",
+          found: whole,
+          suggestion: whole + " (Ch) or (KB), (Admin), (Fam) etc",
+          ref: "2.1.3"
+        });
+      }
+      // Missing comma between the MNC and the report citation.
+      var after = text.slice(m.index + whole.length);
+      var gap = /^\s+([\[(]\d{4}[\])])/.exec(after);
+      if (gap) {
+        report({
+          ruleId: "neutral-citation",
+          severity: "error",
+          message: "Put a comma between the medium neutral citation and the law report citation.",
+          found: whole + " " + gap[1],
+          suggestion: whole + ", " + gap[1],
+          ref: "2.1.1, 2.1.3"
+        });
+      }
+    });
+  });
+
+  // 2.1.5: court identifiers for cases without a medium neutral citation.
+  rule("court-identifier", function (fn, ctx, report) {
+    segments(fn.text).forEach(function (seg) {
+      if (!looksLikeCase(seg.text)) return;
+      MNC_RE.lastIndex = 0;
+      var hasMnc = MNC_RE.test(seg.text);
+      MNC_RE.lastIndex = 0;
+      if (hasMnc) return;
+      eachMatch(LAW_REPORT_RE, seg.text, function (m) {
+        var year = parseInt(m[2], 10);
+        if (year < 1865) return;
+        // A report preceded by a comma and an earlier year is most likely the
+        // second half of a (mistyped) neutral citation, so don't flag it.
+        var before = seg.text.slice(0, m.index);
+        if (/[\[(]\d{4}[\])][^\[(]*,\s*$/.test(before)) return;
+        var after = seg.text.slice(m.index + m[0].length);
+        if (/^\s*\(/.test(after)) {
+          var id = /^\s*\((QB|KB|Ch)\)/.exec(after);
+          if (id) {
+            var fix = { QB: "QBD", KB: "KBD", Ch: "Ch D" }[id[1]];
+            report({
+              ruleId: "court-identifier",
+              severity: "warning",
+              message: "For a case with no medium neutral citation, OSCOLA 5th edn uses ‘" + fix + "’ as the High Court court identifier. ‘(" + id[1] + ")’ belongs after an EWHC neutral citation.",
+              found: m[0] + " (" + id[1] + ")",
+              suggestion: m[0] + " (" + fix + ")",
+              ref: "2.1.5"
+            });
+          }
+          return;
+        }
+        report({
+          ruleId: "court-identifier",
+          severity: "warning",
+          message: "A case with no medium neutral citation needs a court identifier in brackets after the first page, eg (HL), (PC), (CA), (KBD), (QBD), (Ch D) or (Fam).",
+          found: m[0],
+          suggestion: m[0] + " (HL)  ← use the right court",
+          ref: "2.1.5"
+        });
+      });
+    });
+  });
+
+  // 2.1.6 and 3.1.3: pinpoints.
+  rule("pinpoints", function (fn, ctx, report) {
+    var text = fn.text;
+    eachMatch(/(?:,\s*|\s)at\s+(?:pp?\.?\s*)?(\[?\d+\]?(?:\s*[–-]\s*\[?\d+\]?)?)/g, text, function (m) {
+      report({
+        ruleId: "pinpoints",
+        severity: "error",
+        message: "OSCOLA pinpoints don’t use ‘at’.",
+        found: m[0].trim(),
+        suggestion: m[1],
+        ref: "2.1.6, 3.1.3"
+      });
+    });
+    eachMatch(/(?:^|[\s,(])(pp?\.?\s*)(\d+(?:\s*[–-]\s*\d+)?)\b/g, text, function (m) {
+      // "ex p Smith" is not a page reference
+      var before = text.slice(Math.max(0, m.index - 3), m.index + 1);
+      if (/ex\s?$/.test(before)) return;
+      report({
+        ruleId: "pinpoints",
+        severity: "error",
+        message: "Page numbers stand alone, without ‘p’ or ‘pp’.",
+        found: (m[1] + m[2]).trim(),
+        suggestion: m[2],
+        ref: "3.1.3"
+      });
+    });
+    // Paragraph pinpoints in judgments go in square brackets.
+    segments(text).forEach(function (seg) {
+      if (!looksLikeCase(seg.text)) return;
+      if (new RegExp("\\((?:[^()]*\\s)?(?:" + PUBLISHERS + ")\\s+\\d{4}\\)").test(seg.text)) return; // a book
+      eachMatch(/\bparas?\.?\s+(\d+)(?:\s*[–-]\s*(\d+))?/g, seg.text, function (m) {
+        var fix = "[" + m[1] + "]" + (m[2] ? "–[" + m[2] + "]" : "");
+        report({
+          ruleId: "pinpoints",
+          severity: "warning",
+          message: "Pinpoint a paragraph of a judgment with the number in square brackets, not ‘para’.",
+          found: m[0],
+          suggestion: fix,
+          ref: "2.1.6"
+        });
+      });
+    });
+    // Subsequent citation with no pinpoint.
+    eachMatch(/\(n\s+\d+\)(?!\s*(?:\[|\d|paras?\s|ch\s|pt\s|art\s|s\s|ss\s|fn\s))/g, text, function (m) {
+      report({
+        ruleId: "pinpoints",
+        severity: "info",
+        message: "This cross-citation has no pinpoint. If you mean a particular page or paragraph, add it.",
+        found: m[0],
+        suggestion: m[0] + " 45  (page) or " + m[0] + " [45]  (paragraph of a judgment)",
+        ref: "1.2.1, 2.1.6"
+      });
+    });
+  });
+
+  // 1.3.2: ranges.
+  rule("ranges", function (fn, ctx, report) {
+    var text = fn.text;
+    eachMatch(/\[(\d+)\]\s*[–-]\s*\[(\d+)\]/g, text, function (m) {
+      var a = parseInt(m[1], 10), b = parseInt(m[2], 10);
+      if (b < a) {
+        report({
+          ruleId: "ranges",
+          severity: "error",
+          message: "Ranges of paragraph numbers are never shortened.",
+          found: m[0],
+          suggestion: "[" + m[1] + "]–[" + m[1].slice(0, m[1].length - m[2].length) + m[2] + "]",
+          ref: "1.3.2"
+        });
+      }
+    });
+    eachMatch(/(?:^|[\s,])(\d{2,4})\s*[–-]\s*(\d)(?!\d)/g, text, function (m) {
+      report({
+        ruleId: "ranges",
+        severity: "info",
+        message: "Always give at least two digits for the final number in a range.",
+        found: m[1] + "–" + m[2],
+        suggestion: m[1] + "–" + m[1].slice(-2, -1) + m[2],
+        ref: "1.3.2"
+      });
+    });
+    eachMatch(/(?:^|[\s,\]])(\d+)\s*[–-]\s*(0\d+)\b/g, text, function (m) {
+      report({
+        ruleId: "ranges",
+        severity: "info",
+        message: "If the final number would start with 0, give an extra digit.",
+        found: m[1] + "–" + m[2],
+        suggestion: m[1] + "–" + m[1].slice(0, m[1].length - m[2].length - 1) + m[1].charAt(m[1].length - m[2].length - 1) + m[2],
+        ref: "1.3.2"
+      });
+    });
+    eachMatch(/(?:\s|\])(\[?\d+\]?)-(\[?\d+\]?)(?=[\s,.;]|$)/g, text, function (m) {
+      report({
+        ruleId: "ranges",
+        severity: "info",
+        message: "Ranges use an en dash (–), not a hyphen.",
+        found: m[1] + "-" + m[2],
+        suggestion: m[1] + "–" + m[2],
+        ref: "1.3.2, 2.1.6"
+      });
+    });
+  });
+
+  // 2.1.2: case names.
+  rule("case-names", function (fn, ctx, report) {
+    var text = fn.text;
+    eachMatch(/\bex\s+parte\b/gi, text, function (m) {
+      report({ ruleId: "case-names", severity: "error", message: "Abbreviate ‘ex parte’ to ‘ex p’.", found: m[0], suggestion: "ex p", ref: "2.1.2" });
+    });
+    eachMatch(/\b(?:In\s+re|In\s+the\s+matter\s+of(?:\s+the)?|Re:)\s/g, text, function (m) {
+      report({ ruleId: "case-names", severity: "error", message: "Use ‘Re’ rather than ‘In re’ or ‘In the matter of’.", found: m[0].trim(), suggestion: "Re", ref: "2.1.2" });
+    });
+    eachMatch(/\s(and\s+(?:another|anor|ors)|&\s*(?:anor|ors)|and\s+others(?=\s+v\s|\s*[\[(]\d{4}))\b/gi, text, function (m) {
+      report({ ruleId: "case-names", severity: "error", message: "Don’t include ‘and another’, ‘and others’ or similar in case names. Name only the first claimant and first defendant.", found: m[1], suggestion: "Delete it.", ref: "2.1.2" });
+    });
+    eachMatch(/\b(Regina|The Queen|The King|Rex)\s+v\s/g, text, function (m) {
+      report({ ruleId: "case-names", severity: "warning", message: "The Crown is abbreviated to ‘R’ in case names.", found: m[0].trim(), suggestion: "R v", ref: "2.1.2" });
+    });
+  });
+
+  // 2.4.1 and 2.4.2: statutes.
+  rule("statutes", function (fn, ctx, report) {
+    var text = fn.text;
+    var LEG = "(?:Act|Regulations|Order|Rules|Measure)";
+    eachMatch(new RegExp("\\b" + LEG + ",\\s+(\\d{4})\\b", "g"), text, function (m) {
+      report({ ruleId: "statutes", severity: "error", message: "No comma between the short title and the year.", found: m[0], suggestion: m[0].replace(",", ""), ref: "2.4.1" });
+    });
+    eachMatch(new RegExp("\\b" + LEG + "\\s+(\\d{4})\\s+(section|sections|s|ss|sch|schs|pt|pts|reg|regs|art|arts|r|rr|para|paras)\\s+(?=\\d)", "g"), text, function (m) {
+      report({ ruleId: "statutes", severity: "error", message: "In footnotes, put a comma after the year before the provision.", found: m[0].trim(), suggestion: m[0].trim().replace(/(\d{4})\s+/, "$1, "), ref: "2.4.2" });
+    });
+    var words = [
+      [/\b(sections)\s+(?=\d)/g, "ss"], [/\b(section)\s+(?=\d)/g, "s"],
+      [/\b(subsections?)\s+(?=\()/gi, "sub-s"],
+      [/\b(Schedules?|Sch)\.?\s+(?=\d)/g, "sch"],
+      [/\b(regulations?)\s+(?=\d)/g, "reg"],
+      [/\b(paragraphs?)\s+(?=\d)/g, "para"],
+      [/\b(Article|Art)\.?\s+(?=\d)/g, "art"]
+    ];
+    words.forEach(function (w) {
+      eachMatch(w[0], text, function (m) {
+        // Text at the start of a sentence ("Section 5 of the Act provides…") is prose, not a citation.
+        var before = text.slice(0, m.index).replace(/\s+$/, "");
+        if (/^[A-Z]/.test(m[1]) && (before === "" || /[.?!]$/.test(before)) && !/^(Sch|Art)$/.test(m[1])) return;
+        var plural = /s$/.test(m[1]) && w[1] !== "ss";
+        var fix = w[1] + (plural && w[1] !== "sub-s" ? "s" : (plural ? "s" : ""));
+        report({ ruleId: "statutes", severity: "error", message: "In footnotes, abbreviate parts of legislation: s/ss, sub-s, sch, pt, reg, para, art.", found: m[0].trim(), suggestion: fix, ref: "2.4.2, 2.5.2" });
+      });
+    });
+    eachMatch(/\b(s|ss)(\d+)/g, text, function (m) {
+      report({ ruleId: "statutes", severity: "error", message: "Put a space between the abbreviation and the number.", found: m[0], suggestion: m[1] + " " + m[2], ref: "2.4.2" });
+    });
+    eachMatch(/,\s+(S|Ss|SS|Pt|Para|Reg)\s+(?=\d)/g, text, function (m) {
+      report({ ruleId: "statutes", severity: "error", message: "In footnotes, abbreviations of parts of legislation are lower case.", found: m[1], suggestion: m[1].toLowerCase(), ref: "2.4.2" });
+    });
+    // Statutory instruments
+    eachMatch(/\bSI\s+(\d{4})\s+No\.?\s*(\d+)/g, text, function (m) {
+      report({ ruleId: "statutes", severity: "error", message: "Give the SI number as year/number.", found: m[0], suggestion: "SI " + m[1] + "/" + m[2], ref: "2.5.1" });
+    });
+    eachMatch(/\bSI\s+No\.?\s*(\d+)\s+of\s+(\d{4})/g, text, function (m) {
+      report({ ruleId: "statutes", severity: "error", message: "Give the SI number as year/number.", found: m[0], suggestion: "SI " + m[2] + "/" + m[1], ref: "2.5.1" });
+    });
+    eachMatch(/\b(Regulations|Order|Rules)\s+(\d{4})\s+(SI\s+\d{4}\/\d+)/g, text, function (m) {
+      report({ ruleId: "statutes", severity: "error", message: "Put a comma between the year and the SI number.", found: m[0], suggestion: m[1] + " " + m[2] + ", " + m[3], ref: "2.5.1" });
+    });
+  });
+
+  // 3.1.1, 3.1.2, 3.2.1, 3.3: books and articles.
+  rule("secondary-sources", function (fn, ctx, report) {
+    var text = fn.text;
+    eachMatch(/\bet\s+al\b\.?/g, text, function (m) {
+      report({ ruleId: "secondary-sources", severity: "error", message: "For more than three authors, give the first author followed by ‘and others’.", found: m[0], suggestion: "and others", ref: "3.1.1" });
+    });
+    eachMatch(/\b(\d+(?:st|nd|rd|th))\s+(ed\b\.?|edition\b|Ed\b\.?|Edition\b)/g, text, function (m) {
+      report({ ruleId: "secondary-sources", severity: "error", message: "Write the edition as ‘2nd edn’.", found: m[0], suggestion: m[1] + " edn", ref: "3.2.1" });
+    });
+    eachMatch(new RegExp("\\(([^()]*?(?:" + PUBLISHERS + ")),\\s*(\\d{4})\\)", "g"), text, function (m) {
+      report({ ruleId: "secondary-sources", severity: "error", message: "No punctuation between the publisher and the year.", found: m[0], suggestion: "(" + m[1] + " " + m[2] + ")", ref: "3.2.1" });
+    });
+    eachMatch(new RegExp("\\((?:[^()]*,\\s*)?([A-Z][A-Za-z ]+):\\s*(" + PUBLISHERS + ")", "g"), text, function (m) {
+      report({ ruleId: "secondary-sources", severity: "info", message: "The place of publication doesn’t need to be given.", found: m[1] + ": " + m[2], suggestion: m[2], ref: "3.2.1" });
+    });
+    eachMatch(/\b(Oxford|Cambridge) University Press\b/g, text, function (m) {
+      report({ ruleId: "secondary-sources", severity: "info", message: "OSCOLA abbreviates this publisher.", found: m[0], suggestion: m[1] === "Oxford" ? "OUP" : "CUP", ref: "3.2.1, 5.2" });
+    });
+    // Article titles go in single inverted commas.
+    eachMatch(/(?:^|,\s*)(["“])([^"“”]{3,}?)(["”])\s*(?=[\[(]\d{4}[\])]|in\s)/g, text, function (m) {
+      report({ ruleId: "secondary-sources", severity: "error", message: "Article titles go in single inverted commas, not double quotation marks.", found: m[1] + m[2] + m[3], suggestion: "‘" + m[2] + "’", ref: "3.1.2, 3.3" });
+    });
+  });
+
+  // 3.7.1: websites.
+  rule("websites", function (fn, ctx, report) {
+    var text = fn.text;
+    eachMatch(/(<)?(https?:\/\/[^\s>]+)(>)?/g, text, function (m) {
+      var url = m[2].replace(/[.,;]+$/, "");
+      var persistent = /perma\.cc|doi\.org/i.test(url);
+      if (!m[1] || !m[3]) {
+        report({ ruleId: "websites", severity: "warning", message: "Put web addresses in angled brackets.", found: url, suggestion: "<" + url + ">", ref: "3.7.1" });
+      }
+      var after = text.slice(m.index + m[0].length);
+      var accessed = /^\s*,?\s*\(?\s*(?:last\s+)?accessed\b/i.test(after);
+      if (!persistent && !accessed) {
+        report({ ruleId: "websites", severity: "warning", message: "Without a persistent link (such as Perma.cc or a DOI), give the date you accessed the page.", found: url, suggestion: "<" + url + "> accessed 21 July 2026  (or use a Perma.cc link)", ref: "3.7.1" });
+      }
+      if (persistent && accessed) {
+        report({ ruleId: "websites", severity: "info", message: "With a persistent link or DOI, the access date isn’t needed.", found: "accessed …", suggestion: "Delete the access date.", ref: "3.7.1" });
+      }
+    });
+    eachMatch(/\(\s*(?:last\s+)?accessed[^)]*\)|\b[Ll]ast\s+accessed\b|\b[Aa]ccessed(?:\s+on)?:?\s+\d{1,2}[\/.]\d{1,2}[\/.]\d{2,4}|\bAccessed\b|\baccessed\s+on\b/g, text, function (m) {
+      report({ ruleId: "websites", severity: "warning", message: "Write the access date as ‘accessed 21 July 2026’, with no brackets or extra words.", found: m[0], suggestion: "accessed [day] [month in words] [year]", ref: "3.7.1" });
+    });
+  });
+
+  // 4.4.2: EU cases in OSCOLA 5th edn use an ECLI rather than a report.
+  rule("eu-cases", function (fn, ctx, report) {
+    eachMatch(/\[\d{4}\]\s+ECR\s+[I]{1,2}-?\s*\d+/g, fn.text, function (m) {
+      if (/EU:C:\d{4}:\d+/.test(fn.text)) return;
+      report({ ruleId: "eu-cases", severity: "info", message: "OSCOLA 5th edn cites EU court decisions with a European Case Law Identifier (ECLI) rather than a report.", found: m[0], suggestion: "eg ‘Case C-403/03 Schempp v Finanzamt EU:C:2005:446’", ref: "4.4.2" });
+    });
+  });
+
+  // Italics (only for .docx, where formatting is known).
+  rule("italics", function (fn, ctx, report) {
+    if (!fn.italics) return;
+    var text = fn.text;
+    eachMatch(/\b[A-Z][A-Za-z’'()\- ]*?\bAct\s+\d{4}\b/g, text, function (m) {
+      if (overlapsItalics(fn.italics, m.index + m[0].length - 8, m.index + m[0].length)) {
+        report({ ruleId: "italics", severity: "warning", message: "Titles of statutes are not italicised.", found: m[0], suggestion: "Remove the italics.", ref: "2.4.1" });
+      }
+    });
+    segments(text).forEach(function (seg) {
+      var vm = /\S\s(v)\s\S/.exec(seg.text);
+      if (!vm) return;
+      if (!/[\[(]\d{4}[\])]/.test(seg.text)) return; // not followed by a citation
+      var pos = seg.offset + vm.index + 2;
+      if (inItalics(fn.italics, pos, pos + 1) === false) {
+        report({ ruleId: "italics", severity: "warning", message: "Case names are italicised.", found: seg.text.trim().slice(0, 50), suggestion: "Italicise the case name (not the rest of the citation).", ref: "2.1.1" });
+      }
+      MNC_RE.lastIndex = 0;
+      var mnc = MNC_RE.exec(seg.text);
+      MNC_RE.lastIndex = 0;
+      if (mnc && overlapsItalics(fn.italics, seg.offset + mnc.index, seg.offset + mnc.index + mnc[0].length)) {
+        report({ ruleId: "italics", severity: "warning", message: "Only the case name is italicised, not the citation.", found: mnc[0], suggestion: "Remove the italics from the citation.", ref: "2.1.1" });
+      }
+    });
+  });
+
+  // ---------------------------------------------------------------- public
+
+  function checkFootnotes(footnotes) {
+    var issues = [];
+    footnotes.forEach(function (fn, index) {
+      var ctx = { all: footnotes, index: index };
+      RULES.forEach(function (r) {
+        try {
+          r.run(fn, ctx, function (issue) {
+            issue.footnote = fn.number;
+            issues.push(issue);
+          });
+        } catch (e) {
+          // One broken rule should never stop the rest of the report.
+          if (typeof console !== "undefined") console.error("Rule " + r.id + " failed", e);
+        }
+      });
+    });
+    return issues;
+  }
+
+  // Turn pasted text into footnotes. Each non-empty line is one footnote.
+  // A leading number ("12 ", "12. ", "12) ", "[12] ") is used as the footnote
+  // number; otherwise lines are numbered 1, 2, 3…
+  function parsePasted(text) {
+    var lines = String(text).split(/\r?\n/).map(function (l) { return l.trim(); }).filter(Boolean);
+    var next = 1;
+    return lines.map(function (line) {
+      var m = /^(?:\[(\d{1,3})\]|(\d{1,3})[.)]?)\s+(?=\S)/.exec(line);
+      var number = next;
+      var body = line;
+      if (m) {
+        number = parseInt(m[1] || m[2], 10);
+        body = line.slice(m[0].length);
+      }
+      next = number + 1;
+      return { number: number, text: body, italics: null };
+    });
+  }
+
+  return {
+    EDITION: EDITION,
+    checkFootnotes: checkFootnotes,
+    parsePasted: parsePasted,
+    ruleIds: RULES.map(function (r) { return r.id; })
+  };
+});

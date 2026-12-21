@@ -1,0 +1,668 @@
+{
+  "about": "Test footnotes for the OSCOLA checker. 'correct' footnotes follow OSCOLA 5th edn and must produce no errors or warnings (info notes are allowed). Each 'incorrect' footnote must trigger the listed rule. Many correct examples are the citation forms shown in OSCOLA 5th edn itself.",
+  "correct": [
+    {
+      "number": 1,
+      "text": "Corr v IBC Vehicles Ltd [2008] UKHL 13, [2008] 1 AC 884."
+    },
+    {
+      "number": 2,
+      "text": "Page v Smith [1996] AC 155 (HL)."
+    },
+    {
+      "number": 3,
+      "text": "Callery v Gray [2001] EWCA Civ 1117, [2001] 1 WLR 2112 [42], [45]."
+    },
+    {
+      "number": 4,
+      "text": "R v Leeds County Court, ex p Morris [1990] 1 QB 523 (QBD) 530–31."
+    },
+    {
+      "number": 5,
+      "text": "Bunt v Tilley [2006] EWHC 407 (QB), [2006] 3 All ER 336 [1]–[37]."
+    },
+    {
+      "number": 6,
+      "text": "Donoghue v Stevenson [1932] AC 562 (HL)."
+    },
+    {
+      "number": 7,
+      "text": "R v East Sussex CC, ex p Ward (2000) 3 CCL Rep 132 (QBD)."
+    },
+    {
+      "number": 8,
+      "text": "Human Rights Act 1998, s 15(1)(b)."
+    },
+    {
+      "number": 9,
+      "text": "Criminal Attempts Act 1981, ss 1(1) and 4(3)."
+    },
+    {
+      "number": 10,
+      "text": "Eggs and Chicks (England) Regulations 2009, SI 2009/2163, reg 7(2)."
+    },
+    {
+      "number": 11,
+      "text": "Adrian Briggs, Agreements on Jurisdiction and Choice of Law (OUP 2008) para 4.51."
+    },
+    {
+      "number": 12,
+      "text": "JG Fleming, The Law of Torts (9th edn, LBC 1998)."
+    },
+    {
+      "number": 13,
+      "text": "Paul Craig, ‘Theory, “Pure Theory” and Values in Public Law’ [2005] PL 440, 441."
+    },
+    {
+      "number": 14,
+      "text": "Alison L Young, ‘In Defence of Due Deference’ (2009) 72 MLR 554."
+    },
+    {
+      "number": 15,
+      "text": "Donal Nolan and John Davies, ‘Torts and Equitable Wrongs’ in Andrew Burrows (ed), Principles of the Law of Obligations (OUP 2015) para 2.87."
+    },
+    {
+      "number": 16,
+      "text": "Law Commission, Reforming Bribery (Law Com No 313, 2008) paras 3.12–3.17."
+    },
+    {
+      "number": 17,
+      "text": "Cyclefree, ‘Is This Really Necessary, Minister?’ (Legal Feminist, 27 April 2023) <https://perma.cc/3THK-P4AX>."
+    },
+    {
+      "number": 18,
+      "text": "Corr (n 1) [20]."
+    },
+    {
+      "number": 19,
+      "text": "Briggs (n 11) 45."
+    },
+    {
+      "number": 20,
+      "text": "See n 12."
+    },
+    {
+      "number": 21,
+      "text": "eg Constitutional Reform and Governance Act 2010, s 2."
+    },
+    {
+      "number": 22,
+      "text": "cf Donal Nolan, ‘Deconstructing the Duty of Care’ (2013) 129 LQR 559."
+    },
+    {
+      "number": 23,
+      "text": "Beattie v E & F Beattie Ltd [1938] Ch 708 (CA) 720, 723."
+    },
+    {
+      "number": 24,
+      "text": "Case C-403/03 Schempp v Finanzamt EU:C:2005:446 [19]."
+    },
+    {
+      "number": 25,
+      "text": "Geert van Calster, ‘A Blog Post’ (GAVC Law, 15 July 2023) <https://gavclaw.com/2023/07/15/post/> accessed 21 July 2023."
+    },
+    {
+      "number": 26,
+      "text": "Patel v Mirza [2016] UKSC 42, [2017] AC 467; Hounga v Allen [2014] UKSC 47, [2014] 1 WLR 2889."
+    },
+    {
+      "number": 27,
+      "text": "Contract law was described as a ‘complex entangled system’ by the High Court of Australia?"
+    },
+    {
+      "number": 28,
+      "text": "Re Farquar’s Estate [1938] Ch 1 (CA)."
+    },
+    {
+      "number": 29,
+      "text": "Sexual Offences Act 2003, s 1(1)(c)."
+    },
+    {
+      "number": 30,
+      "text": "Robert Stevens, Torts and Rights (OUP 2007) 110–12."
+    },
+    {
+      "number": 31,
+      "text": "This applies contra proferentem, as Corr (n 1) [25] shows."
+    },
+    {
+      "number": 32,
+      "text": "See also Stephen A Smith, Contract Theory (OUP 2004) ch 1."
+    },
+    {
+      "number": 33,
+      "text": "Tarunabh Khaitan and Sandy Steel, ‘Theorizing Areas of Law: A Taxonomy of Special Jurisprudence’ (2022) 28 LEG 325."
+    },
+    {
+      "number": 34,
+      "text": "R (Mahfoud) v Secretary of State for the Home Department [2010] EWHC 2057 (Admin)."
+    },
+    {
+      "number": 35,
+      "text": "Masterman-Lister v Brutton & Co (Nos 1 and 2) [2002] EWCA Civ 1889, [2003] EWCA Civ 70, [2003] 1 WLR 1511."
+    },
+    {
+      "number": 36,
+      "text": "Hugh Beale (ed), Chitty on Contracts (36th edn, Sweet & Maxwell 2025) para 44.002."
+    },
+    {
+      "number": 37,
+      "text": "WS Holdsworth, A History of English Law (Methuen & Co 1965) vol XV, 300."
+    },
+    {
+      "number": 38,
+      "text": "Maximilian Steinbeis, ‘A European Network of Constitutional Law Blogs’ (VerfBlog, 17 March 2015) DOI: 10.17176/20181005-145902-0."
+    },
+    {
+      "number": 39,
+      "text": "@The Criminal Bar (Twitter, 26 June 2023, 9:13pm GMT+1) <https://perma.cc/HD6K-3GZQ>."
+    },
+    {
+      "number": 40,
+      "text": "Malcolm v DPP [2007] EWHC 363 (Admin), [2007] 1 WLR 1230."
+    },
+    {
+      "number": 41,
+      "text": "Ryde Holdings Ltd v Rainbow Corp Ltd (PC, 15 November 1993) 3."
+    },
+    {
+      "number": 42,
+      "text": "Social Action, Responsibility and Heroism Act 2015 (‘SARAH’) s 1."
+    },
+    {
+      "number": 43,
+      "text": "SARAH, s 2."
+    },
+    {
+      "number": 44,
+      "text": "Defamation Act 2013, s 1(1); Lachaux v Independent Print Ltd [2019] UKSC 27, [2020] AC 612 [12]–[17], [20]–[26]."
+    },
+    {
+      "number": 45,
+      "text": "JEB Fasteners Ltd v Marks, Bloom & Co [1981] 3 All ER 289 (QBD)."
+    },
+    {
+      "number": 46,
+      "text": "S (a child) v Birmingham HA (2001) 58 BMLR 66 (QBD)."
+    },
+    {
+      "number": 47,
+      "text": "Re KR (a child) (Abduction: Forcible Removal by Parents) [1999] 4 All ER 954 (Fam)."
+    },
+    {
+      "number": 48,
+      "text": "K Zweigert and H Kötz, An Introduction to Comparative Law (Tony Weir tr, 3rd edn, OUP 1998)."
+    },
+    {
+      "number": 49,
+      "text": "International Covenant on Civil and Political Rights (adopted 16 December 1966, entered into force 23 March 1976) 999 UNTS 171 (‘ICCPR’) art 6."
+    },
+    {
+      "number": 50,
+      "text": "Mark Leeming, Common Law, Equity and Statute: A Complex Entangled System (Federation Press 2023) 9 fn 6."
+    },
+    {
+      "number": 51,
+      "text": "The court in Corr took a broad view of causation. See n 1."
+    },
+    {
+      "number": 52,
+      "text": "Section 5 of the Act provides a defence, as Corr (n 1) [31] explains."
+    },
+    {
+      "number": 53,
+      "text": "Jeremy Waldron, ‘The Core of the Case Against Judicial Review’ (2006) 115 Yale LJ 1346, 1372."
+    },
+    {
+      "number": 54,
+      "text": "Christian von Bar, The Common European Law of Torts, vol 2 (CH Beck 2000)."
+    },
+    {
+      "number": 55,
+      "text": "Corfu Channel (UK v Albania) (Merits) (Judgment) [1949] ICJ Rep 4."
+    },
+    {
+      "number": 56,
+      "text": "Law Commission, Privity of Contract: Contracts for the Benefit of Third Parties (Law Com CP No 121, 1991)."
+    },
+    {
+      "number": 57,
+      "text": "Froom v Butcher [1976] QB 286 (CA)."
+    },
+    {
+      "number": 58,
+      "text": "Goldman v Hargrave [1967] 1 AC 645 (PC)."
+    },
+    {
+      "number": 59,
+      "text": "JAG Griffith, ‘The Common Law and the Political Constitution’ (2001) 117 LQR 42, 64."
+    },
+    {
+      "number": 60,
+      "text": "Court v Despalliers [2009] EWHC 3340 (Ch), [2010] 2 All ER 451."
+    },
+    {
+      "number": 61,
+      "text": "Penalties for Disorderly Behaviour (Amendment of Minimum Age) Order 2004, SI 2004/3166."
+    },
+    {
+      "number": 62,
+      "text": "ie the Constitutional Reform Act 2005."
+    },
+    {
+      "number": 63,
+      "text": "Ashworth, ‘Testing Fidelity to Legal Values’ (n 27) 635–37."
+    }
+  ],
+  "incorrect": [
+    {
+      "number": 2,
+      "text": "Ibid.",
+      "expect": [
+        "no-ibid"
+      ],
+      "note": "OSCOLA 5th edn removed ibid"
+    },
+    {
+      "number": 3,
+      "text": "Ibid 45.",
+      "expect": [
+        "no-ibid"
+      ]
+    },
+    {
+      "number": 4,
+      "text": "Smith, supra n 2, 45.",
+      "expect": [
+        "latin-gadgets"
+      ]
+    },
+    {
+      "number": 5,
+      "text": "Stevens, op cit, 110.",
+      "expect": [
+        "latin-gadgets"
+      ]
+    },
+    {
+      "number": 6,
+      "text": "See above.",
+      "expect": [
+        "vague-cross-reference"
+      ]
+    },
+    {
+      "number": 7,
+      "text": "Stevens (note 1) 110.",
+      "expect": [
+        "vague-cross-reference"
+      ]
+    },
+    {
+      "number": 8,
+      "text": "Stevens (n 9) 110.",
+      "expect": [
+        "cross-citation-target"
+      ]
+    },
+    {
+      "number": 9,
+      "text": "Page v Smith [1996] AC 155 (HL)",
+      "expect": [
+        "footnote-full-stop"
+      ]
+    },
+    {
+      "number": 10,
+      "text": "Page v Smith [1996] A.C. 155 (HL).",
+      "expect": [
+        "abbreviation-full-stops"
+      ]
+    },
+    {
+      "number": 11,
+      "text": "J.G. Fleming, The Law of Torts (9th edn, LBC 1998).",
+      "expect": [
+        "abbreviation-full-stops"
+      ]
+    },
+    {
+      "number": 12,
+      "text": "Page v. Smith [1996] AC 155 (HL).",
+      "expect": [
+        "abbreviation-full-stops"
+      ]
+    },
+    {
+      "number": 13,
+      "text": "Corr v IBC Vehicles Ltd [2008] U.K.H.L. 13, [2008] 1 AC 884.",
+      "expect": [
+        "abbreviation-full-stops"
+      ]
+    },
+    {
+      "number": 14,
+      "text": "Human Rights Act 1998, s. 3.",
+      "expect": [
+        "abbreviation-full-stops"
+      ]
+    },
+    {
+      "number": 15,
+      "text": "e.g. Human Rights Act 1998, s 3.",
+      "expect": [
+        "indicators"
+      ]
+    },
+    {
+      "number": 16,
+      "text": "Cf. Donal Nolan, ‘Deconstructing the Duty of Care’ (2013) 129 LQR 559.",
+      "expect": [
+        "indicators"
+      ]
+    },
+    {
+      "number": 17,
+      "text": "eg, Human Rights Act 1998, s 3.",
+      "expect": [
+        "indicators"
+      ]
+    },
+    {
+      "number": 18,
+      "text": "Donoghue v Stevenson (1932) AC 562 (HL).",
+      "expect": [
+        "year-brackets"
+      ],
+      "note": "AC uses the year as the volume"
+    },
+    {
+      "number": 19,
+      "text": "Alison L Young, ‘In Defence of Due Deference’ [2009] 72 MLR 554.",
+      "expect": [
+        "year-brackets"
+      ]
+    },
+    {
+      "number": 20,
+      "text": "Callery v Gray (2001) EWCA Civ 1117, [2001] 1 WLR 2112.",
+      "expect": [
+        "neutral-citation"
+      ]
+    },
+    {
+      "number": 21,
+      "text": "Donoghue v Stevenson [1932] UKHL 100, [1932] AC 562.",
+      "expect": [
+        "neutral-citation"
+      ],
+      "note": "retrospective neutral citation"
+    },
+    {
+      "number": 22,
+      "text": "Corr v IBC Vehicles Ltd [2008] UKHL 13 [2008] 1 AC 884.",
+      "expect": [
+        "neutral-citation"
+      ],
+      "note": "missing comma"
+    },
+    {
+      "number": 23,
+      "text": "Smith v Jones [2015] UKHL 4.",
+      "expect": [
+        "neutral-citation"
+      ],
+      "note": "UKHL after 2009"
+    },
+    {
+      "number": 24,
+      "text": "Donoghue v Stevenson [1932] AC 562.",
+      "expect": [
+        "court-identifier"
+      ]
+    },
+    {
+      "number": 25,
+      "text": "R v Leeds County Court, ex p Morris [1990] 1 QB 523 (QB) 530–31.",
+      "expect": [
+        "court-identifier"
+      ]
+    },
+    {
+      "number": 26,
+      "text": "Callery v Gray [2001] EWCA Civ 1117, [2001] 1 WLR 2112 at 2115.",
+      "expect": [
+        "pinpoints"
+      ]
+    },
+    {
+      "number": 27,
+      "text": "Robert Stevens, Torts and Rights (OUP 2007) p 110.",
+      "expect": [
+        "pinpoints"
+      ]
+    },
+    {
+      "number": 28,
+      "text": "Callery v Gray [2001] EWCA Civ 1117, [2001] 1 WLR 2112, para 42.",
+      "expect": [
+        "pinpoints"
+      ]
+    },
+    {
+      "number": 29,
+      "text": "Bunt v Tilley [2006] EWHC 407 (QB), [2006] 3 All ER 336 [120]–[23].",
+      "expect": [
+        "ranges"
+      ]
+    },
+    {
+      "number": 30,
+      "text": "Robert Stevens, Torts and Rights (OUP 2007) 110-12.",
+      "expect": [
+        "ranges"
+      ]
+    },
+    {
+      "number": 31,
+      "text": "R v Leeds County Court, ex parte Morris [1990] 1 QB 523 (QBD).",
+      "expect": [
+        "case-names"
+      ]
+    },
+    {
+      "number": 32,
+      "text": "In re Farquar’s Estate [1938] Ch 1 (CA).",
+      "expect": [
+        "case-names"
+      ]
+    },
+    {
+      "number": 33,
+      "text": "Smith and another v Jones [1999] 1 WLR 100 (CA).",
+      "expect": [
+        "case-names"
+      ]
+    },
+    {
+      "number": 34,
+      "text": "Human Rights Act, 1998, s 3.",
+      "expect": [
+        "statutes"
+      ]
+    },
+    {
+      "number": 35,
+      "text": "Human Rights Act 1998 s 3.",
+      "expect": [
+        "statutes"
+      ]
+    },
+    {
+      "number": 36,
+      "text": "Human Rights Act 1998, section 3.",
+      "expect": [
+        "statutes"
+      ]
+    },
+    {
+      "number": 37,
+      "text": "Human Rights Act 1998, Schedule 1.",
+      "expect": [
+        "statutes"
+      ]
+    },
+    {
+      "number": 38,
+      "text": "Human Rights Act 1998, s3.",
+      "expect": [
+        "statutes"
+      ]
+    },
+    {
+      "number": 39,
+      "text": "Russia (Sanctions) (EU Exit) Regulations 2019, SI 2019 No 855.",
+      "expect": [
+        "statutes"
+      ]
+    },
+    {
+      "number": 40,
+      "text": "Penalties for Disorderly Behaviour (Amendment of Minimum Age) Order 2004, S.I. 2004/3166.",
+      "expect": [
+        "abbreviation-full-stops"
+      ]
+    },
+    {
+      "number": 41,
+      "text": "Andrew Burrows et al, The Law of Obligations (OUP 2015).",
+      "expect": [
+        "secondary-sources"
+      ]
+    },
+    {
+      "number": 42,
+      "text": "JG Fleming, The Law of Torts (9th ed, LBC 1998).",
+      "expect": [
+        "secondary-sources"
+      ]
+    },
+    {
+      "number": 43,
+      "text": "Timothy Endicott, Administrative Law (OUP, 2009).",
+      "expect": [
+        "secondary-sources"
+      ]
+    },
+    {
+      "number": 44,
+      "text": "Alison L Young, \"In Defence of Due Deference\" (2009) 72 MLR 554.",
+      "expect": [
+        "secondary-sources"
+      ]
+    },
+    {
+      "number": 45,
+      "text": "Timothy Endicott, Administrative Law (Oxford: Oxford University Press 2009).",
+      "expect": [
+        "secondary-sources"
+      ]
+    },
+    {
+      "number": 46,
+      "text": "‘Some Blog Post’ (The Blog, 1 May 2024) https://example.com/post.",
+      "expect": [
+        "websites"
+      ]
+    },
+    {
+      "number": 47,
+      "text": "‘Some Blog Post’ (The Blog, 1 May 2024) <https://example.com/post>.",
+      "expect": [
+        "websites"
+      ],
+      "note": "no access date and no persistent link"
+    },
+    {
+      "number": 48,
+      "text": "‘Some Blog Post’ (The Blog, 1 May 2024) <https://example.com/post> (accessed 01/05/2024).",
+      "expect": [
+        "websites"
+      ]
+    },
+    {
+      "number": 49,
+      "text": "Case C-403/03 Schempp v Finanzamt [2005] ECR I-6421.",
+      "expect": [
+        "eu-cases"
+      ]
+    },
+    {
+      "number": 50,
+      "text": "Smith v Jones [2010] EWHC 100, [2010] 1 WLR 50.",
+      "expect": [
+        "neutral-citation"
+      ],
+      "note": "EWHC without division"
+    },
+    {
+      "number": 51,
+      "text": "Andrew Burrows, \"A New Dawn for the Law of Illegality\" in Sarah Green and Alan Bogg (eds), Illegality after Patel v Mirza (Hart Publishing 2018).",
+      "expect": [
+        "secondary-sources"
+      ],
+      "note": "chapter title in double quotes"
+    }
+  ],
+  "italics": [
+    {
+      "number": 1,
+      "text": "Human Rights Act 1998, s 3.",
+      "italics": [
+        [
+          0,
+          21
+        ]
+      ],
+      "expect": [
+        "italics"
+      ],
+      "note": "statute title italicised"
+    },
+    {
+      "number": 2,
+      "text": "Page v Smith [1996] AC 155 (HL).",
+      "italics": [],
+      "expect": [
+        "italics"
+      ],
+      "note": "case name not italicised"
+    },
+    {
+      "number": 3,
+      "text": "Page v Smith [1996] AC 155 (HL).",
+      "italics": [
+        [
+          0,
+          12
+        ]
+      ],
+      "expect": [],
+      "note": "correct"
+    },
+    {
+      "number": 4,
+      "text": "Corr v IBC Vehicles Ltd [2008] UKHL 13, [2008] 1 AC 884.",
+      "italics": [
+        [
+          0,
+          38
+        ]
+      ],
+      "expect": [
+        "italics"
+      ],
+      "note": "citation italicised too"
+    }
+  ]
+}

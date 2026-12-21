@@ -1,0 +1,13 @@
+{
+  "name": "oscola-checker",
+  "version": "1.0.0",
+  "description": "Checks the footnotes in a law essay against OSCOLA 5th edition formatting rules, entirely in the browser.",
+  "private": true,
+  "license": "MIT",
+  "scripts": {
+    "test": "node tests/run-tests.js",
+    "test:verbose": "node tests/run-tests.js --verbose",
+    "start": "python3 -m http.server 8000 --directory site",
+    "sample": "python3 tools/make-sample-docx.py"
+  }
+}
